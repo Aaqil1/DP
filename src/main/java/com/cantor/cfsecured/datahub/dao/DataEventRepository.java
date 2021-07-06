@@ -1,0 +1,30 @@
+package com.cantor.cfsecured.datahub.dao;
+
+import java.util.List;
+
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.query.Procedure;
+import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.repository.query.Param;
+
+import com.cantor.cfsecured.datahub.model.DataEvent;
+
+public interface DataEventRepository extends CrudRepository<DataEvent, Integer> {
+
+	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent where dataEvent.templateId = ?1 and dataEvent.FileName=?2 and dataEvent.status != 'Failed'")
+	List<DataEvent> getFileProcessingStatus(Integer templateId, String fileName);
+	
+	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent where dataEvent.status = 'Ready' and dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates where templateType='SQL' and sourceType='DB')")
+	List<DataEvent> getDBDataEventsInReady();
+	
+	@Procedure(procedureName = "CPS_ODS.dbo.CreateDataEventTasks")
+	void createDataEventTasks(@Param("eventId")int eventId);
+	
+	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent where dataEvent.status = ?1 and "
+			+ " dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates where sourceType='CSLJob') "
+			+ " order by businessDate asc ")
+	List<DataEvent> getCslDataEventsByStatus(String status);
+	
+	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent where dataEvent.status = ?1 order by eventid desc ")
+	List<DataEvent> getCslDataPendingEventsByStatus(String status);
+}

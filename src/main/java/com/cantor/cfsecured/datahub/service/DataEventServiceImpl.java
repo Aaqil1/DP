@@ -1,0 +1,95 @@
+package com.cantor.cfsecured.datahub.service;
+
+import java.sql.Date;
+import java.time.LocalDate;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import com.cantor.cfsecured.datahub.dao.DataEventRepository;
+import com.cantor.cfsecured.datahub.model.DataEvent;
+import com.cantor.cfsecured.datahub.model.DataTemplate;
+
+import lombok.NonNull;
+
+@Component
+public class DataEventServiceImpl implements DataEventService {
+
+	@Autowired
+	private DataEventRepository dataEventRepository;
+
+	@Autowired
+	private DataTemplateService dataTemplateService;
+
+	@Override
+	public DataEvent createDataEvent(@NonNull String templateName, @NonNull LocalDate businessDate, String eventType) {
+		if (eventType == null) {
+			eventType = "EOD";
+		}
+		DataTemplate dataTemplate = this.dataTemplateService.findDataTemplateByName(templateName);
+		DataEvent dataEvent = new DataEvent();
+		dataEvent.setTemplateId(dataTemplate.getTemplateId());
+		dataEvent.setBusinessDate(Date.valueOf(businessDate));
+		dataEvent.setFileName(dataTemplate.getTemplateName());
+		dataEvent.setStatus("Ready");
+		dataEvent.setStatusDescription("Triggered");
+		dataEvent.setCreationTime(new java.util.Date());
+		dataEvent.setLastModifiedTime(new java.util.Date());
+		dataEvent.setEventType(eventType);
+		dataEvent.setLastModifiedBy("SYSTEM");
+
+		return this.dataEventRepository.save(dataEvent);
+	}
+
+	@Override
+	public DataEvent createCslDataEvent(@NonNull String templateName, @NonNull LocalDate businessDate, String eventType,
+			String status) {
+		if (eventType == null) {
+			eventType = "EOD";
+		}
+		DataTemplate dataTemplate = this.dataTemplateService.findDataTemplateByName(templateName);
+		DataEvent dataEvent = new DataEvent();
+		dataEvent.setTemplateId(dataTemplate.getTemplateId());
+		dataEvent.setBusinessDate(Date.valueOf(businessDate));
+		dataEvent.setFileName(dataTemplate.getTemplateName());
+		dataEvent.setStatus(status);
+		dataEvent.setStatusDescription(status);
+		dataEvent.setCreationTime(new java.util.Date());
+		dataEvent.setLastModifiedTime(new java.util.Date());
+		dataEvent.setEventType(eventType);
+		dataEvent.setLastModifiedBy("SYSTEM");
+
+		return this.dataEventRepository.save(dataEvent);
+	}
+
+	@Override
+	public List<DataEvent> getCslDataEventsByStatus(String status) {
+		return dataEventRepository.getCslDataEventsByStatus(status);
+	}
+
+	@Override
+	public List<DataEvent> getCslDataPendingEventsByStatus(String status) {
+
+		return dataEventRepository.getCslDataPendingEventsByStatus(status);
+	}
+
+	@Override
+	public DataEvent findById(Integer id) {
+
+		return dataEventRepository.findById(id).orElse(null);
+	}
+
+	public void updateDataEvent(DataEvent event, String status, String message) {
+		event.setStatus(status);
+		event.setStatusDescription(message);
+		dataEventRepository.save(event);
+	}
+
+	@Override
+	public void createDataEventTasks(int eventId) {
+		dataEventRepository.createDataEventTasks(eventId);
+
+	}
+
+}

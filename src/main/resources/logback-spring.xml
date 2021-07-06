@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+	<include resource="org/springframework/boot/logging/logback/defaults.xml" />
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml" />
+    
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>/appl/cpbsvcs/platform/dataPublisher/logs/dataPublisher.log</file>
+        <!-- <file>C:\Users\AG100152\POC code\logs\dataPublisher.log</file> -->
+        
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <!-- daily rollover -->
+            <fileNamePattern>/appl/cpbsvcs/platform/dataPublisher/logs/archive/dataPublisher.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <!-- <fileNamePattern>C:\Users\AG100152\POC code\logs\archive\dataPublisher.%d{yyyy-MM-dd}.log</fileNamePattern> -->
+            <maxHistory>15</maxHistory>
+            <totalSizeCap>5MB</totalSizeCap>
+        </rollingPolicy>
+
+        <encoder>
+            <pattern>%date [%thread] %-5level %logger{35} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    
+    <root level="debug">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE" />
+    </root>
+</configuration>

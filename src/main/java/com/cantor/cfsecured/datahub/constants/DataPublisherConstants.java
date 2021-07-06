@@ -1,0 +1,20 @@
+package com.cantor.cfsecured.datahub.constants;
+
+public interface DataPublisherConstants {
+
+	String DB_STATUS_READY = "Ready";
+	String DB_STATUS_PROCESSING = "Processing";
+	String DB_STATUS_COMPLETED = "Completed";
+	String DB_STATUS_PUBLISHED = "Published";
+	String DB_STATUS_FAILED = "Failed";
+	String DB_STATUS_PENDING = "Pending";
+	String JSON_TEMPLATE_ID = "templateId";
+	String JSON_EVENT_ID = "eventId";
+	String JSON_TASK_ID = "taskId";
+	String EMPTY_STRING = "";
+	String EVENT_TYPE_EOD="EOD";
+	String EVENT_TYPE_INTRA="INTRA";
+	int RISK_PRICE_TIME_PART_LENGTH = 12;
+	String EXCLUDE_HEADER_FILE_C01_ETF = "C01_ETF_components2";
+	String JSON_BUSINESS_DATE = "businessDate";
+}

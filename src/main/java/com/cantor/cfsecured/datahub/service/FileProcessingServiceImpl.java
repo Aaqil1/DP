@@ -1,0 +1,748 @@
+package com.cantor.cfsecured.datahub.service;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.FileReader;
+import java.io.FilenameFilter;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Iterator;
+import java.util.List;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Scope;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+
+import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
+import com.cantor.cfsecured.datahub.dao.DataEventRepository;
+import com.cantor.cfsecured.datahub.dao.DataEventTaskRepository;
+import com.cantor.cfsecured.datahub.dao.TemplateFieldsRepository;
+import com.cantor.cfsecured.datahub.model.DataEvent;
+import com.cantor.cfsecured.datahub.model.DataEventTask;
+import com.cantor.cfsecured.datahub.model.DataTemplate;
+import com.cantor.cfsecured.datahub.model.ETFClassification;
+import com.cantor.cfsecured.datahub.model.TemplateFields;
+import com.opencsv.CSVParser;
+import com.opencsv.CSVParserBuilder;
+import com.opencsv.CSVReader;
+import com.opencsv.CSVReaderBuilder;
+
+import lombok.extern.slf4j.Slf4j;
+
+@Component
+@Scope("prototype")
+@Slf4j
+public class FileProcessingServiceImpl implements FileProcessingService {
+
+	private static final String FILE_ARCHIVE_FOLDER_NAME = "ArchiveDir";
+
+	private static final String ERROR_FILE_FOLDER_NAME = "ErrorFileDir";
+
+	private static final String ETF_LOOKUP_STARTCODE = "03";
+
+	private static final String ETF_FILE_SOURCE = "ETF";
+
+	private static final String ATTRIBUTE_ETF_SOURCETYPE = "sourceType";
+
+	private static final String ATTRIBUTE_ETF_ASSETCLASSTYPE = "AssetClassType";
+
+	private static final String ETF_ASSETCLASSTYPE = "Equity";
+
+	@Autowired
+	private TemplateFieldsRepository templateFieldsRepository;
+
+	@Autowired
+	private DataEventRepository dataEventRepository;
+
+	@Autowired
+	private DataEventTaskRepository dataEventTaskRepository;
+
+	@Autowired
+	private KafkaPublisherService kafkaPublisherService;
+
+	@Autowired
+	private ETFSecuritiesService etfSecuritiesService;
+
+	@Override
+	public File getLatestFile(String sharedFolderLocation, String fileName) throws URISyntaxException {
+
+		log.info("Entering method getLatestFile for location {}  with file name {}", sharedFolderLocation, fileName);
+
+		File sharedFolder = new File(new URI("file://" + sharedFolderLocation));
+
+		File[] files = sharedFolder.listFiles(new FilenameFilter() {
+
+			@Override
+			public boolean accept(File dir, String name) {
+				// TODO Auto-generated method stub
+				return name.startsWith(fileName) && name.endsWith(".txt");
+			}
+		});
+		if (files == null || files.length == 0) {
+			return null;
+		}
+		File lastModifiedFile = files[0];
+		for (int i = 0; i < files.length; i++) {
+			if (lastModifiedFile.lastModified() < files[i].lastModified()) {
+				lastModifiedFile = files[i];
+			}
+		}
+		log.info("Exiting method getLatestFile for location {}  with file name {}", sharedFolderLocation, fileName);
+		return lastModifiedFile;
+
+	}
+
+	@Override
+	public void readFile(File latestFile, DataTemplate dataTemplate) {
+
+		log.info("Entering method readFile");
+
+		final CSVParser parser;
+
+		boolean isEtfFile = latestFile.getName().contains("ETF");
+
+		Iterable<ETFClassification> etfClassifications = etfSecuritiesService.getAllEtfSecurities();
+		Iterator<ETFClassification> etfClassIter = etfClassifications.iterator();
+
+		if (!isEtfFile) {
+
+			parser = new CSVParserBuilder()
+					// .withSeparator('|')
+					.withSeparator(dataTemplate.getDataDelimeter()).withIgnoreQuotations(false).build();
+		} else {
+
+			parser = new CSVParserBuilder().withIgnoreQuotations(false).build();
+		}
+
+		CSVReader csvReader = null;
+		long startTime = System.currentTimeMillis();
+		long endTime = 0;
+		DataEvent dataEvent = new DataEvent();
+		dataEvent.setTemplateId(dataTemplate.getTemplateId());
+		dataEvent.setFileName(latestFile.getName());
+		dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PROCESSING);
+		dataEvent.setStatusDescription("File reading is in progress for fileName " + latestFile.getName()
+				+ " and TemplatedId " + dataTemplate.getTemplateId());
+		//dataEvent.setBusinessDate(new java.sql.Date(System.currentTimeMillis()));
+		dataEvent.setCreationTime(new Date(System.currentTimeMillis()));
+		dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
+		dataEvent.setLastModifiedBy("SYSTEM");
+		
+		setBusinessDateAndEventType(dataEvent, latestFile.getName(), dataTemplate.getSourceName(), dataTemplate.getFrequencyOverride());
+		
+		DataEvent persistedObj = save(dataEvent);
+		String status = null;
+		String statusDescription = null;
+		boolean fileReadingSuccessful = false;
+		boolean errorReadingFile = false;
+		try {
+			csvReader = new CSVReaderBuilder(new FileReader(latestFile))
+					// .withSkipLines(1)
+					.withCSVParser(parser).build();
+
+			List<TemplateFields> templateFields = templateFieldsRepository
+					.findByTemplateid(dataTemplate.getTemplateId());
+			if (!isEtfFile && (templateFields == null || templateFields.isEmpty())) {
+				log.info("No Templated Fields found for given template Id {}", dataTemplate.getTemplateId());
+				// code to populated the record with status=Failed
+				status = DataPublisherConstants.DB_STATUS_FAILED;
+				statusDescription = "No Templated Fields found for given template Id " + dataTemplate.getTemplateId();
+				endTime = System.currentTimeMillis();
+				dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
+				dataEvent.setStatus(status);
+				dataEvent.setStatusDescription(statusDescription);
+				dataEvent.setTimeTotal(endTime - startTime);
+				save(dataEvent);
+				log.info("Exiting method readFile");
+				return;
+
+			} else if (isEtfFile) {
+				log.info(" ETF -- No Templated Fields found for given template Id {}", dataTemplate.getTemplateId());
+				// code to populated the record with status=Failed
+				status = DataPublisherConstants.DB_STATUS_PROCESSING;
+				statusDescription = "No Templated Fields found for given template Id " + dataTemplate.getTemplateId();
+				endTime = System.currentTimeMillis();
+				dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
+				dataEvent.setStatus(status);
+				dataEvent.setStatusDescription(statusDescription);
+				dataEvent.setTimeTotal(endTime - startTime);
+				save(dataEvent);
+				log.info("Exiting method readFile");
+
+			}
+			int index = latestFile.getName().lastIndexOf('.');
+			boolean isValidFileExt = dataTemplate.getSourceType()
+					.equalsIgnoreCase(latestFile.getName().substring(index + 1));
+			log.info("file extention {}", latestFile.getName().substring(index + 1));
+			boolean isValidFile;
+
+			if (!isEtfFile) {
+				isValidFile = isValidFileFormat(csvReader.peek(), templateFields);
+			} else {
+				isValidFile = true;
+			}
+
+			String[] nextLine = null;
+			Integer counter = 0;
+			if (isValidFile && isValidFileExt) {
+				
+				/*// below if block is being added to handle the ETF file which is not having any header.
+				// it starts having data only in the first row.
+				
+				if(latestFile.getName().startsWith(DataPublisherConstants.EXCLUDE_HEADER_FILE_C01_ETF)) {
+					counter++;
+				}*/
+				
+				while ((nextLine = csvReader.readNext()) != null) {
+					// nextLine[] is an array of values from the line
+					counter++;
+					if (counter == 1) {
+						continue;
+					}
+
+					boolean isValidRecord;
+
+					if (!isEtfFile) {
+
+						isValidRecord = isValidRecord(templateFields, nextLine);
+
+					} else {
+
+						isValidRecord = isValidEtfLine(nextLine, etfClassifications);// true;
+					}
+					// get the required JSON String.
+
+					String jsonMsg;
+
+					if (isEtfFile) {
+						if (isValidEtfLine(nextLine, etfClassifications)) {
+							jsonMsg = getTheJSONStringETF(dataTemplate.getTemplateId(), templateFields, nextLine);
+						} else {
+							continue;
+						}
+					} else {
+
+						jsonMsg = getTheJSONString(dataTemplate.getTemplateId(), templateFields, nextLine);
+
+					}
+
+					if (isValidRecord) {
+						log.info("Valid record found as required fields are Present ");
+						// code to populated the record with status=Processed
+						status = DataPublisherConstants.DB_STATUS_PUBLISHED;
+						statusDescription = "Valid record found as required fields are Present";
+
+					} else {
+						// This block is to cover the Invalid record found scenario.
+						log.info("Invalid record found as required fields are missing ");
+
+						// code to populated the record with status=Failed
+						status = DataPublisherConstants.DB_STATUS_FAILED;
+						statusDescription = "Invalid record found as required fields are missing ";
+					}
+
+					DataEventTask dataEventTask = populateTemplateEventTask(persistedObj.getEventId(), jsonMsg, status,
+							statusDescription);
+
+					if (isValidRecord) {
+						String updatedJson = getUpdatedJson(dataEventTask, jsonMsg);
+						kafkaPublisherService.sendMsgToKafka(dataTemplate.getDistributionInfo(), updatedJson);
+					}
+
+				}
+
+				dataEvent.setStatusDescription(
+						"File reading is Completed for fileName " + latestFile.getName() + " and TemplatedId "
+								+ dataTemplate.getTemplateId() + " with Number of records = " + (counter - 1));
+				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_COMPLETED);
+				endTime = System.currentTimeMillis();
+				dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
+				dataEvent.setTimeTotal(endTime - startTime);
+				save(dataEvent);
+				fileReadingSuccessful = true;
+
+			} else {
+				log.info("Either Invalid file format or invalid File Extention");
+				dataEvent.setStatusDescription("File reading is Failed for fileName " + latestFile.getName()
+						+ " and TemplatedId " + dataTemplate.getTemplateId());
+				endTime = System.currentTimeMillis();
+				dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
+				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
+				dataEvent.setTimeTotal(endTime - startTime);
+				save(dataEvent);
+				if (isValidFileExt) {
+					errorReadingFile = true;
+
+				}
+			}
+
+		} catch (Exception e) {
+			dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
+			String description = e.getMessage();
+			if(description != null && description.length() > 150) {
+				dataEvent.setStatusDescription(description.substring(0, 150));	
+			} else {
+				dataEvent.setStatusDescription(description);
+			}
+			endTime = System.currentTimeMillis();
+			dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
+			dataEvent.setTimeTotal(endTime - startTime);
+			save(dataEvent);
+			e.printStackTrace();
+
+		} finally {
+			try {
+				csvReader.close();
+			} catch (IOException e) {
+				log.error("Exception while closing the csvReader ");
+				e.printStackTrace();
+			}
+		}
+
+		if (fileReadingSuccessful) {
+			// move the file to Archive directory, After successful reading.
+			Path path = getDestinationDirPath(dataTemplate.getSourcePath(), FILE_ARCHIVE_FOLDER_NAME);
+			log.info("new Archive directory path {}", path);
+			moveFile(latestFile, path);
+			deleteFile(latestFile);
+		}
+		if (errorReadingFile) {
+			// move valid extension file to error directory, if the file reading is failed.
+			Path path = getDestinationDirPath(dataTemplate.getSourcePath(), ERROR_FILE_FOLDER_NAME);
+			log.info("new Error directory path {}", path);
+			moveFile(latestFile, path);
+			deleteFile(latestFile);
+		}
+
+		log.info("Exiting method readFile");
+
+	}
+
+	private String getEventType(File latestFile) {
+		String[] filenameSplits = latestFile.getName().split("_");
+		String lastElementFromArray = filenameSplits[filenameSplits.length - 1].replace(".txt", "");
+
+		if (lastElementFromArray.length() == 6)
+			return DataPublisherConstants.EVENT_TYPE_INTRA;
+		else
+			return DataPublisherConstants.EVENT_TYPE_EOD;
+	}
+
+	@SuppressWarnings("deprecation")
+	private java.sql.Date getBuisnessDate(File latestFile, String eventType) {
+		String[] filenameSplits = latestFile.getName().split("_");
+
+		String lastElementFromArray = filenameSplits[filenameSplits.length - 1].replace(".txt", "");
+		String dateStrng = null;
+		java.sql.Date buisnessDt = null;
+		if (eventType.equals(DataPublisherConstants.EVENT_TYPE_INTRA)) {
+			dateStrng = filenameSplits[filenameSplits.length - 2];
+
+			Calendar cal = Calendar.getInstance();
+			cal.set(Integer.parseInt(dateStrng.substring(0, 4)), Integer.parseInt(dateStrng.substring(4, 6)) - 1,
+					Integer.parseInt(dateStrng.substring(6)));
+			buisnessDt = new java.sql.Date(cal.getTimeInMillis());
+
+		} else {
+			dateStrng = lastElementFromArray;
+
+			Calendar cal = Calendar.getInstance();
+			cal.set(Integer.parseInt(dateStrng.substring(0, 4)), Integer.parseInt(dateStrng.substring(4, 6)) - 1,
+					Integer.parseInt(dateStrng.substring(6)));
+			buisnessDt = new java.sql.Date(cal.getTimeInMillis());
+
+		}
+		return buisnessDt;
+	}
+
+	@Override
+	public void copyFile(File sourceFile) {
+		log.info("Entering method copy File");
+		String destDir = "C:\\Users\\AG100152\\FileCopyTesting";
+		InputStream is = null;
+		OutputStream os = null;
+		try {
+			is = new FileInputStream(sourceFile);
+			File outFile = new File(destDir + File.separatorChar + sourceFile.getName());
+			log.info("output file name {}", outFile);
+			os = new FileOutputStream(outFile);
+
+			byte[] buffer = new byte[1024 * 4];
+			int length;
+			while ((length = is.read(buffer)) > 0) {
+				os.write(buffer, 0, length);
+			}
+
+		} catch (IOException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				is.close();
+				os.close();
+			} catch (IOException e) {
+				e.printStackTrace();
+			}
+
+		}
+
+		log.info("exiting method copy File");
+
+	}
+
+	private String getTheJSONString(Integer templateId, List<TemplateFields> templateFieldFields, String[] nextLine) {
+		log.info("Entering method getTheJSONString ");
+
+		JSONObject obj = new JSONObject();
+		try {
+			// By default add the templateId, eventId and taskId in JSON to every message to
+			// be used at consumer part.
+			obj.put(DataPublisherConstants.JSON_TEMPLATE_ID, String.valueOf(templateId));
+			int counter = 0;
+			for (String dataString : nextLine) {
+				// below condition was added to handle RPrice files which is having different
+				// columns compare to other files.
+				if (templateFieldFields.get(counter).getFieldseq() == 0) {
+					log.info("This column {} from file has to skip and it should not be part of JSON ",
+							templateFieldFields.get(counter).getFieldname());
+					counter++;
+					continue;
+				}
+
+				log.info("header {}  and value {}", templateFieldFields.get(counter).getFieldname(), dataString);
+
+				obj.put(templateFieldFields.get(counter).getFieldname(), dataString);
+
+				counter++;
+			}
+		} catch (JSONException e) {
+			log.error("Exception while generationg JSON String ");
+			e.printStackTrace();
+		}
+
+		log.info("JSON to update in DB -> {}", obj.toString());
+
+		log.info("Exiting method getTheJSONString ");
+		return obj.toString();
+	}
+
+	@Override
+	public boolean isFileAlreadyProcessed(Integer templateId, String fileName) {
+		List<DataEvent> dataEvents = dataEventRepository.getFileProcessingStatus(templateId, fileName);
+		boolean isGettingProcessed = false;
+		for (DataEvent dataEvent : dataEvents) {
+			String status = dataEvent.getStatus();
+			if (status != null && (status.equals(DataPublisherConstants.DB_STATUS_PROCESSING)
+					|| (status.equals(DataPublisherConstants.DB_STATUS_COMPLETED)))) {
+				isGettingProcessed = true;
+				break;
+			}
+		}
+		return isGettingProcessed;
+	}
+	
+	@Override
+	public boolean isFileProcessingCompleted(Integer templateId, String fileName) {
+		List<DataEvent> dataEvents = dataEventRepository.getFileProcessingStatus(templateId, fileName);
+		boolean isGettingProcessed = false;
+		for (DataEvent dataEvent : dataEvents) {
+			String status = dataEvent.getStatus();
+			if (status != null && (status.equals(DataPublisherConstants.DB_STATUS_COMPLETED))) {
+				isGettingProcessed = true;
+				break;
+			}
+		}
+		return isGettingProcessed;
+	}
+
+	@Override
+	public DataEvent save(DataEvent dataEvent) {
+		DataEvent persistedObj = dataEventRepository.save(dataEvent);
+		return persistedObj;
+	}
+
+	@Override
+	public boolean isValidFileFormat(String[] headers, List<TemplateFields> templateFields) {
+		log.info("Entering method isValidFileFormat ");
+		if (headers != null && headers.length == templateFields.size()) {
+			log.info("Exiting method isValidFileFormat ---------> valid file case ");
+			return true;
+		}
+
+		log.info("Exiting method isValidFileFormat : Mismatch in required number of columns -> invalid file case ");
+		return false;
+	}
+
+	@Override
+	public void moveFile(File latestFile, Path destinationDir) {
+		log.info("Entering method moveFile");
+
+		File destFile = null;
+		InputStream inStream = null;
+		OutputStream outStream = null;
+
+		try {
+
+			/*
+			 * Path dbSrcPath = Paths.get(destinationDir);
+			 * 
+			 * Path path = Paths.get(dbSrcPath.toUri());
+			 */
+
+			// destFile = new File(destinationDir+File.separator+latestFile.getName());
+			destFile = new File(destinationDir + File.separator + latestFile.getName());
+			inStream = new FileInputStream(latestFile);
+			outStream = new FileOutputStream(destFile);
+
+			byte[] buffer = new byte[1024];
+			int length;
+
+			while ((length = inStream.read(buffer)) > 0) {
+
+				outStream.write(buffer, 0, length);
+
+			}
+
+			inStream.close();
+			outStream.close();
+			log.info("File has been moved successfully to directory {} ", destinationDir);
+
+		} catch (Exception e) {
+			log.error("Exception caught while moving file to other directory ");
+			e.printStackTrace();
+		}
+
+		log.info("Exiting method moveFile");
+	}
+
+	@Override
+	public boolean isValidRecord(List<TemplateFields> templateFields, String[] nextLine) {
+		boolean isValidRecord = true;
+		TemplateFields templateField = null;
+		for (int i = 0; i < templateFields.size(); i++) {
+			templateField = templateFields.get(0);
+			// below condition was added to handle RPrice files which is having different
+			// columns compare to other files.
+			if (templateField.getFieldseq() == 0) {
+				continue;
+			}
+			if ("N".equals(templateField.getAllownullvalues())) {
+				String data = nextLine[(templateField.getFieldseq() - 1)];
+				if (data == null || "null".equals(data) || data.trim().length() == 0) {
+					isValidRecord = false;
+					log.info("This record is invalid as it is missing value for mandatory field {}"
+							+ templateField.getFieldname());
+					break;
+				}
+			}
+		}
+		return isValidRecord;
+	}
+
+	@Override
+	public DataEventTask populateTemplateEventTask(Integer eventId, String jsonMsg, String status,
+			String statusDescription) {
+		log.info("Entering the method populateTemplateEventTask ");
+		DataEventTask dataEventTask = new DataEventTask();
+		dataEventTask.setEventId(eventId);
+		dataEventTask.setJsonMsg(jsonMsg);
+		dataEventTask.setStatus(status);
+		dataEventTask.setStatusDescription(statusDescription);
+		dataEventTask.setCreationTime(new Date(System.currentTimeMillis()));
+		dataEventTask.setLastModifiedTime(new Date(System.currentTimeMillis()));
+		dataEventTask.setLastModifiedBy("SYSTEM");
+		dataEventTaskRepository.save(dataEventTask);
+		log.info("Exiting the method populateTemplateEventTask ");
+		return dataEventTask;
+	}
+
+	@Override
+	public void deleteFile(File latestFile) {
+		log.info("Entering the method deleteFile ");
+		Path fileDeletionPath = Paths.get(latestFile.getAbsolutePath());
+		try {
+			Files.delete(fileDeletionPath);
+		} catch (IOException e) {
+			log.error("Exception while deleting the File {}" + latestFile.getName());
+			e.printStackTrace();
+		}
+
+		log.info("Exiting the method deleteFile ");
+	}
+
+	@Override
+	public Path getDestinationDirPath(String sourceDir, String newFolderName) {
+		Path dbSrcPath = Paths.get(sourceDir);
+		log.info("source path  {} New Folder name {}", dbSrcPath.toString(), newFolderName);
+		Path path = Paths.get(dbSrcPath.toUri());
+		Path newDestination = Paths.get(path.toString() + File.separator + newFolderName);
+		if (!Files.exists(newDestination)) {
+			log.info("inside file does not exist ");
+			try {
+				newDestination = Files.createDirectories(newDestination);
+			} catch (IOException e) {
+				log.error("Error while creating the Driectory {} under sourcePath {}", newFolderName, sourceDir);
+				e.printStackTrace();
+			}
+		}
+		return newDestination;
+	}
+
+	private String getUpdatedJson(DataEventTask dataEventTask, String jsonMsg) {
+		log.info("Entering method getUpdatedJson ");
+		JSONObject obj = new JSONObject(jsonMsg);
+		try {
+			obj.put(DataPublisherConstants.JSON_EVENT_ID, String.valueOf(dataEventTask.getEventId()));
+			obj.put(DataPublisherConstants.JSON_TASK_ID, String.valueOf(dataEventTask.getTaskId()));
+		} catch (JSONException ex) {
+			log.error("Exception while generationg JSON String ");
+			ex.printStackTrace();
+		}
+
+		log.info("JSON to Publish  -> {}", obj.toString());
+		log.info("Exiting method getUpdatedJson ");
+		return obj.toString();
+	}
+	
+	private void setBusinessDateAndEventType(DataEvent dataEvent, String fileName, String fileNamePrefix, String frequencyOverride) {
+		String dateTimeString = fileName.substring(fileNamePrefix.length()+1, fileName.indexOf("."));
+		String[] dateTimeArr = dateTimeString.split("_");
+		dataEvent.setBusinessDate(getBusinessDate(dateTimeArr[0]));
+		if (StringUtils.hasText(frequencyOverride)) {
+			// need to override the freq irrespective of the filename
+			dataEvent.setEventType(frequencyOverride.trim());
+		} else {
+			if(dateTimeArr.length > 1) {
+				//below if condition is added to handle Risk_Price files to mark them as EOD.
+				if(DataPublisherConstants.RISK_PRICE_TIME_PART_LENGTH <= dateTimeArr[1].length()) {
+					dataEvent.setEventType(DataPublisherConstants.EVENT_TYPE_EOD);
+				} else {
+					dataEvent.setEventType(DataPublisherConstants.EVENT_TYPE_INTRA);
+				}
+			} else {
+				dataEvent.setEventType(DataPublisherConstants.EVENT_TYPE_EOD);
+			}
+		}
+	}
+	
+	private java.sql.Date getBusinessDate(String dateString) {
+		Calendar cal = Calendar.getInstance();
+		cal.set(Integer.parseInt(dateString.substring(0, 4)), Integer.parseInt(dateString.substring(4, 6)) - 1,
+				Integer.parseInt(dateString.substring(6)));
+		log.debug("business Date {}", new java.sql.Date(cal.getTimeInMillis()));
+		return new java.sql.Date(cal.getTimeInMillis());
+	}
+
+	private boolean isValidEtfLine(String[] nextline, Iterable<ETFClassification> etfClassifications) {
+
+		boolean validEtfLine = false;
+
+		Iterator<ETFClassification> etfClassIter = etfClassifications.iterator();
+
+		while (etfClassIter.hasNext()) {
+			ETFClassification etfClassFn = etfClassIter.next();
+
+			for (String line : nextline) {
+
+				if (line.startsWith(ETF_LOOKUP_STARTCODE + etfClassFn.getEtfId().trim())) {
+					validEtfLine = true;
+				}
+			}
+		}
+
+		return validEtfLine;
+	}
+
+	private String getTheJSONStringETF(Integer templateId, List<TemplateFields> templateFieldFields,
+			String[] nextLine) {
+		log.info("Entering method getTheJSONString ");
+
+		JSONObject obj = new JSONObject();
+		try {
+			// By default add the templateId, eventId and taskId in JSON to every message to
+			// be used at consumer part.
+			obj.put(DataPublisherConstants.JSON_TEMPLATE_ID, String.valueOf(templateId));
+			int counter = 0;
+			for (String dataString : nextLine) {
+				// below condition was added to handle RPrice files which is having different
+				// columns compare to other files.
+				if (dataString.startsWith(ETF_LOOKUP_STARTCODE)) {
+
+					if (templateFieldFields.get(counter).getFieldseq() == 0) {
+						log.info("This column {} from file has to skip and it should not be part of JSON ",
+								templateFieldFields.get(counter).getFieldname());
+						counter++;
+						continue;
+					}
+
+					log.info("header {}  and value {}", templateFieldFields.get(counter).getFieldname(), dataString);
+
+					obj.put(templateFieldFields.get(counter).getFieldname(), dataString);
+
+					obj.put(templateFieldFields.get(0).getFieldname(), dataString.substring(2, 11));
+					obj.put(templateFieldFields.get(1).getFieldname(), dataString.substring(40, 42));
+
+					Integer securityIdType = Integer.valueOf(dataString.substring(40, 42));
+
+					if (securityIdType != null) {
+						obj.put(templateFieldFields.get(2).getFieldname(),
+								dataString.substring(42, getSecIdLastIndex(securityIdType)));
+					}
+
+					obj.put(ATTRIBUTE_ETF_SOURCETYPE, ETF_FILE_SOURCE);
+					obj.put(ATTRIBUTE_ETF_ASSETCLASSTYPE, ETF_ASSETCLASSTYPE);
+
+					counter++;
+
+				}
+			}
+		} catch (JSONException e) {
+			log.error("Exception while generationg JSON String ");
+			e.printStackTrace();
+		}
+
+		log.info("JSON to update in DB -> {}", obj.toString());
+
+		log.info("Exiting method getTheJSONString ");
+		return obj.toString();
+	}
+
+	private Integer getSecIdLastIndex(Integer securityTdType) {
+
+		Integer lastIndex = null;
+
+		if (securityTdType != null) {
+
+			switch (securityTdType) {
+			case 01:
+				lastIndex = 51;
+				break;
+			case 02:
+				lastIndex = 49;
+				break;
+			case 03:
+				lastIndex = 54;
+				break;
+			case 04:
+				lastIndex = 54;
+				break;
+			}
+
+		}
+		return lastIndex;
+	}
+	
+
+}

@@ -1,0 +1,15 @@
+package com.cantor.cfsecured.datahub.service;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.cantor.cfsecured.datahub.model.DataEventTask;
+
+@Service
+public interface DataEventTaskService {
+
+	List<DataEventTask> getAllReadyJobs();
+	
+	List<DataEventTask> getAllPendingJobs();
+}

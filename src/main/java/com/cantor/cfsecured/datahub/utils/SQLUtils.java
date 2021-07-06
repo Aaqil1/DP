@@ -1,0 +1,25 @@
+package com.cantor.cfsecured.datahub.utils;
+
+public final class SQLUtils {
+	
+	public static final String DATA_EVENT_BY_STATUS = " Select * from CPS_ODS.dbo.DataEventTask t "
+			+ " INNER JOIN CPS_ODS..DataEvent e "
+			+ " ON t.eventId =e.eventId "
+			+ " AND e.templateId IN (SELECT templateId FROM DataTemplates where sourceType = 'CSLJob') "
+			+ " where t.status = ?1 ";
+
+	public static final String PREV_TASK_BY_SEQ = "Select * from CPS_ODS.dbo.DataEventTask where msgRefId = ?1 and creationTime >= ?2 ";
+
+	public static final String SPROC_COPY_EOD_DERIVED_POS = "{CALL CPS_DW..LoadDerivedPosTaxlotsToEod(:businessDate)}";
+	
+	public static final String GET_DEPENDENCY_TASK ="select * from CPS_ODS..DataEventTaskDependency WHERE taskId = ?1 ";
+	
+	public static final String GET_EVENT_DEF = "select * from DataEventTaskDef where eventtemplateId = ?1 ";
+	
+	public static final String GET_ALL_CSL_EVENTS = "select * from DataEventTaskDef where eventtemplateId  <> 0 Order by Seq  ";
+	
+	public static final String GET_EVENT_DEPENDENCY_BY_EVENT  ="select * from CPS_ODS..DataEventDependency where eventId = ?1 ";
+	
+	public static final String GET_EVENT_DEPENDENCY_BY_DEPENDENTS = " select * from CPS_ODS..DataEventDependency "
+			+ " where dependentEventId =?1 order by eventId desc ";
+}

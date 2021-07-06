@@ -1,0 +1,71 @@
+buildscript {
+	repositories {
+		mavenLocal()
+		mavenCentral()
+		maven { url "https://plugins.gradle.org/m2/" }
+	}
+	dependencies {
+		classpath("org.springframework.boot:spring-boot-gradle-plugin:${springBootVersion}")
+	}
+}
+
+plugins {
+    id 'net.ltgt.apt' version '0.10'
+}
+
+apply plugin: 'java'
+apply plugin: 'eclipse'
+apply plugin: 'application'
+apply plugin: 'org.springframework.boot'
+apply plugin: 'io.spring.dependency-management'
+apply plugin: 'project-report'  // gradle htmlDependencyReport
+
+mainClassName = 'com.cantor.cfsecured.datahub.DataHubPublisherApplication'
+
+group = 'com.cantor.cfsecured.datahub'
+version = '1.0.111-SNAPSHOT'
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+
+repositories {
+	mavenCentral()
+    
+    // local Cantor stuff - mainly sybase jconnect 
+    maven { url 'http://usitdweb-vd1:8080/archiva/repository/3rdPartyLocal/' }
+}
+
+dependencies {
+	//annotationProcessor("org.projectlombok:lombok:${lombokVersion}")
+
+	compile("org.springframework.boot:spring-boot-starter-web")
+	//compile("org.springframework.boot:spring-boot-starter-security")
+	//compile("org.springframework.boot:spring-boot-starter-actuator")
+	compile("org.springframework.boot:spring-boot-starter-json")
+	compile("org.springframework.boot:spring-boot-starter-jdbc")
+	compile("org.springframework.boot:spring-boot-configuration-processor")
+	testCompile("org.springframework.boot:spring-boot-starter-test")
+	compile('org.springframework.boot:spring-boot-starter-data-jpa')
+	compile('org.springframework.boot:spring-boot-starter-mail')
+
+	// Other dependencies		
+	compile("org.projectlombok:lombok:${lombokVersion}")
+	compile("org.apache.commons:commons-lang3:${commonsLang3Version}")
+	compile("commons-io:commons-io:${commonsIoVersion}")
+	runtime("com.microsoft.sqlserver:mssql-jdbc:${msSqlJdbcVersion}")
+	//runtime("com.sybase:jconn4:${sybaseJConnectVersion}")
+	
+	compile group: 'org.apache.kafka', name: 'kafka-clients', version: '2.0.0'
+	
+	compile group: 'com.opencsv', name: 'opencsv', version: '4.2'
+	
+	// https://mvnrepository.com/artifact/org.json/json
+	compile group: 'org.json', name: 'json', version: '20180813'
+
+	// https://mvnrepository.com/artifact/commons-io/commons-io
+	compile group: 'commons-io', name: 'commons-io', version: '2.6'
+	compile group: 'org.apache.poi', name: 'poi', version: '3.17'
+	compile files('libs/ReportingCommonLib.jar')
+	compile("com.github.ben-manes.caffeine:caffeine:2.6.2")
+	compile group: 'com.zaxxer', name: 'HikariCP-java7', version: '2.4.13'
+		
+}

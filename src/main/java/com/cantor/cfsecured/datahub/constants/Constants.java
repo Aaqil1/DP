@@ -1,0 +1,24 @@
+package com.cantor.cfsecured.datahub.constants;
+
+public final class Constants {
+	
+	public static final String TASK_CREATION_DONE = "Task Creation is Successful";
+	public static final String TASK_CREATION_ERROR = "Task Creation not complete";
+	public static final String TASK_PUBLISHER_ERROR = "Publishing failed";
+	
+	public static final String DB_PROTOCOL = "DB";
+	public static final String KAFKA_PROTOCOL = "Kafka_Processing";
+	public static final String TEMPLATE_SUBTYPE_TASK = "Task";
+	public static final String TEMPLATE_SUBTYPE_EVENT = "Event";
+	
+	public static final String EVENT_SUCCESSFULL = " Event Processed successfully ";
+	public static final String EVENT_FAILED = "Event Processing failed";
+	public static final String EVENT_PROCESSING = "Event Processing started!";
+	
+	public static final String EVENT_PENDING_MSG = "waiting for dependendent events to complete !";
+	public static final String EVENT_READY_MSG = "Ready" ;
+	
+	
+	public static final String YTD_JOB = "YTD_JOB";
+	
+}
