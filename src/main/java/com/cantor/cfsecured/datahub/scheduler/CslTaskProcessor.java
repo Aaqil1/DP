@@ -1,4 +1,4 @@
-package com.cantor.cfsecured.datahub.service;
+package com.cantor.cfsecured.datahub.scheduler;
 
 import java.util.Date;
 import java.util.List;
@@ -19,6 +19,7 @@ import com.cantor.cfsecured.datahub.model.DataEvent;
 import com.cantor.cfsecured.datahub.model.DataEventTask;
 import com.cantor.cfsecured.datahub.model.DataEventTaskDependency;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
+import com.cantor.cfsecured.datahub.service.DataEventService;
 
 @Component
 public class CslTaskProcessor {

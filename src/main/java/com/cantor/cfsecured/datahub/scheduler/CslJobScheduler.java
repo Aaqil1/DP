@@ -1,4 +1,4 @@
-package com.cantor.cfsecured.datahub.service;
+package com.cantor.cfsecured.datahub.scheduler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +18,10 @@ import com.cantor.cfsecured.datahub.model.DataEventDependency;
 import com.cantor.cfsecured.datahub.model.DataEventTask;
 import com.cantor.cfsecured.datahub.model.DataEventTaskDef;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
+import com.cantor.cfsecured.datahub.service.CslJobHandler;
+import com.cantor.cfsecured.datahub.service.DataEventDependencyService;
+import com.cantor.cfsecured.datahub.service.DataEventService;
+import com.cantor.cfsecured.datahub.service.DataReaderRuleFactory;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -39,6 +43,9 @@ public class CslJobScheduler {
 
 	@Autowired
 	private DataEventDependencyService eventDependencyService;
+	
+	@Autowired
+	private DataReaderRuleFactory readerRuleFactory;
 
 	@Scheduled(cron = "0/15 * * * * *")
 	public void updateProcessedCslJobs() {
@@ -229,7 +236,7 @@ public class CslJobScheduler {
 			DataEventTaskDef dataEventTaskDef = cslEvents.stream()
 					.filter(csl-> csl.getEventTemplateId().equals(dataTemplate.getTemplateId())).findFirst()
 					.orElseThrow(() -> new RuntimeException("Could not find " + event.getTemplateId()));
-			
+			CslJobHandler cslJobHandler = readerRuleFactory.getCslJobHandler(dataEventTaskDef.getTaskHandler());
 
 			List<DataEvent> dataEventList = new ArrayList<DataEvent>();
 			if (dataEventTaskDef != null ) {
@@ -240,9 +247,7 @@ public class CslJobScheduler {
 			if (Constants.TEMPLATE_SUBTYPE_EVENT.equals(dataTemplate.getTemplateSubType())) {
 
 				if (Constants.KAFKA_PROTOCOL.equals(dataTemplate.getDistributionInfo())) {
-
-					DataEvent newEvent = dataEventService.createCslDataEvent(dataEventTaskDef.getTaskHandler(),
-							event.getBusinessDate().toLocalDate(), "EOD", DataPublisherConstants.DB_STATUS_PENDING);
+					DataEvent newEvent = cslJobHandler.addSubEvent(dataTemplate, event);
 					createEventDependencyBasedOnPendingEvents(newEvent, dataEventList);
 					eventDependencyService.createDataEventDependency(event.getEventId(), newEvent.getEventId());
 				}
