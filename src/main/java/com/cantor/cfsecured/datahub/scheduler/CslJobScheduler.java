@@ -236,8 +236,6 @@ public class CslJobScheduler {
 			DataEventTaskDef dataEventTaskDef = cslEvents.stream()
 					.filter(csl-> csl.getEventTemplateId().equals(dataTemplate.getTemplateId())).findFirst()
 					.orElseThrow(() -> new RuntimeException("Could not find " + event.getTemplateId()));
-			CslJobHandler cslJobHandler = readerRuleFactory.getCslJobHandler(dataEventTaskDef.getTaskHandler());
-
 			List<DataEvent> dataEventList = new ArrayList<DataEvent>();
 			if (dataEventTaskDef != null ) {
 
@@ -247,6 +245,7 @@ public class CslJobScheduler {
 			if (Constants.TEMPLATE_SUBTYPE_EVENT.equals(dataTemplate.getTemplateSubType())) {
 
 				if (Constants.KAFKA_PROTOCOL.equals(dataTemplate.getDistributionInfo())) {
+					CslJobHandler cslJobHandler = readerRuleFactory.getCslJobHandler(dataEventTaskDef.getTaskHandler());
 					DataEvent newEvent = cslJobHandler.addSubEvent(dataTemplate, event);
 					createEventDependencyBasedOnPendingEvents(newEvent, dataEventList);
 					eventDependencyService.createDataEventDependency(event.getEventId(), newEvent.getEventId());
