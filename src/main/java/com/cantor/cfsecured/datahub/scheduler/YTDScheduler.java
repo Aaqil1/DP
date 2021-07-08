@@ -40,22 +40,37 @@ public class YTDScheduler {
 
 		if (!dataEvents.isEmpty()) {
 
-			List<DataEvent> ytdEvents = dataEvents.stream()
-					.filter(event -> Constants.YTD_JOB.equals(event.getFileName())).collect(Collectors.toList());
+			List<DataEventTaskDef> cslEvents = dataEventTaskDefRepository.findByCslEvents();
+		
+			List<DataEventTaskDef> cslNonGroupEvents = cslEvents.stream()
+					.filter(event -> !event.getTaskType().equals(Constants.GROUP)).collect(Collectors.toList());
+		
+			List<Integer> cslGroupTemplateIds =  cslEvents.stream()
+					.filter(event -> event.getTaskType().equals(Constants.GROUP))
+					.map(DataEventTaskDef::getTemplateId)
+					.collect(Collectors.toList());
 
-			if (!ytdEvents.isEmpty()) {
-				List<DataEventTaskDef> cslEvents = dataEventTaskDefRepository.findByCslEvents();
-
-				System.out.println("no of ytd jobs" + ytdEvents.size());
-				ytdEvents.stream().forEach(event -> processYTDJob(event, cslEvents));
-
-			}
+			List<DataEvent> dataEventGroups = dataEvents.stream().filter(event -> cslGroupTemplateIds.contains(event.getTemplateId()))
+					.collect(Collectors.toList());
+			
+			System.out.println("no of ytd jobs" + dataEventGroups.size());
+			dataEventGroups.stream().forEach(event ->{
+			
+				List<DataEventTaskDef> finalList = cslNonGroupEvents.stream().
+						filter(csl -> event.getTemplateId().equals(csl.getTemplateId()))
+						.collect(Collectors.toList());
+				
+			processYTDJob(event, finalList);
+			
+			});
+			
 
 		}
 	}
 
 	private void processYTDJob(DataEvent event, List<DataEventTaskDef> cslEvents) {
 
+		
 		IntStream.range(0, cslEvents.size()).forEach(index -> {
 			if (cslEvents.get(index).getTemplateId().equals(event.getTemplateId())) {
 				DataEvent cslEventReady = dataEventService.createCslDataEvent(cslEvents.get(index).getJobId(),
