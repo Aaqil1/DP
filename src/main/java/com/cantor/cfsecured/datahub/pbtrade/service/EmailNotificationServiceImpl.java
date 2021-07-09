@@ -43,6 +43,9 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
 
 	@Value("${notifications.mail.to.id}")
 	private String toMailId;
+	
+	@Value("${notifications.mail.subject}")
+    private String subject;
 
 
 	public void SendEmailwithMimeMessage(int count, Iterable<EodTaxlotsRecon> reconObj, Date businessdate) {
@@ -53,10 +56,8 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
 		try {
 			message.setFrom(fromMailId);
 			message.setRecipients(Message.RecipientType.TO, toMailId);
-			message.setSubject(
-					"UAT - Total " + count + " Taxlots mismatched in EOD Taxlot Recon Process for " + businessdate);
-
-			String msg = "Total " + count + " taxlots mismatched in EOD Taxlot Recon Process \n" + "\n"
+			message.setSubject(subject.replace("count", Integer.toString(count))+" for " + businessdate);
+            String msg = "Total " + count + " taxlots mismatched in EOD Taxlot Recon Process \n" + "\n"
 					+ "Please find the attached file for the mismatched taxlots\n" + "\n";
 
 			Multipart multipart = new MimeMultipart();
