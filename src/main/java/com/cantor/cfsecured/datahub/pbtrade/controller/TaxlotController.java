@@ -123,4 +123,17 @@ public class TaxlotController {
 		return "SUCCESS";
 	}
 
+	@RequestMapping(value = "/trigger/baseline-processing", method = RequestMethod.GET)
+	public String triggerBaselineProcessing(@RequestParam("BusinessDate") Date businessDate) {
+		log.info("taxlots - triggering baseline taxlots processing for {}", businessDate);
+		this.dataEventService.createDataEvent("FctIntraTaxlotsBaseline", businessDate.toLocalDate(), "EOD");
+		return "SUCCESS";
+	}
+	
+	@RequestMapping(value = "/trigger/dtd", method = RequestMethod.GET)
+	public String triggerDailyJob(@RequestParam("BusinessDate") Date businessDate) {
+		log.info("taxlots - triggering DTD job for {}", businessDate);
+		this.dataEventService.createDataEvent("DTD_JOB", businessDate.toLocalDate(), "EOD");
+		return "SUCCESS";
+	}
 }
