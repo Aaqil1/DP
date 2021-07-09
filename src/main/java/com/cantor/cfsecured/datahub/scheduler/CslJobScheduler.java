@@ -48,7 +48,7 @@ public class CslJobScheduler {
 	@Autowired
 	private DataReaderRuleFactory readerRuleFactory;
 
-	@Scheduled(cron = "0/15 * * * * *")
+	@Scheduled(cron = "0/5 * * * * *")
 	public void updateProcessedCslJobs() {
 
 		log.info("Start updating csljobs  - Processing");
