@@ -1,6 +1,7 @@
 package com.cantor.cfsecured.datahub.scheduler;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -56,6 +57,7 @@ public class CslJobScheduler {
 				.getCslDataEventsByStatus(DataPublisherConstants.DB_STATUS_PROCESSING);
 
 		if (!dataEvents.isEmpty()) {
+			
 			dataEvents.stream().forEach(event -> updateProcessingEvent(event));
 		}
 
@@ -152,6 +154,9 @@ public class CslJobScheduler {
 
 		if (!dataEvents.isEmpty()) {
 
+			Comparator<DataEvent> eventAsc = (e1, e2) -> Integer.compare(e1.getEventId(), e2.getEventId());
+			dataEvents = dataEvents.stream().sorted(eventAsc).collect(Collectors.toList());
+		
 			dataEvents.stream().forEach(event -> processPendingStateEvent(event));
 		}
 		
