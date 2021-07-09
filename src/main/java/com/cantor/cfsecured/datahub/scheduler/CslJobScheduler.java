@@ -1,6 +1,7 @@
 package com.cantor.cfsecured.datahub.scheduler;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -47,7 +48,7 @@ public class CslJobScheduler {
 	@Autowired
 	private DataReaderRuleFactory readerRuleFactory;
 
-	@Scheduled(cron = "0/15 * * * * *")
+	@Scheduled(cron = "0/5 * * * * *")
 	public void updateProcessedCslJobs() {
 
 		log.info("Start updating csljobs  - Processing");
@@ -56,6 +57,7 @@ public class CslJobScheduler {
 				.getCslDataEventsByStatus(DataPublisherConstants.DB_STATUS_PROCESSING);
 
 		if (!dataEvents.isEmpty()) {
+			
 			dataEvents.stream().forEach(event -> updateProcessingEvent(event));
 		}
 
@@ -152,6 +154,9 @@ public class CslJobScheduler {
 
 		if (!dataEvents.isEmpty()) {
 
+			Comparator<DataEvent> eventAsc = (e1, e2) -> Integer.compare(e1.getEventId(), e2.getEventId());
+			dataEvents = dataEvents.stream().sorted(eventAsc).collect(Collectors.toList());
+		
 			dataEvents.stream().forEach(event -> processPendingStateEvent(event));
 		}
 		
@@ -163,6 +168,12 @@ public class CslJobScheduler {
 		
 		log.info("process Pending Event - {}", event.getEventId());
 
+		List<DataEventTaskDef> cslEvents = dataEventTaskDefRepository.findByCslEvents();
+	
+		List<Integer> cslGroupTemplateIds =  cslEvents.stream()
+				.filter(csl -> csl.getTaskType().equals(Constants.GROUP))
+				.map(DataEventTaskDef::getTemplateId)
+				.collect(Collectors.toList());
 
 		DataEventDependency dependency = eventDependencyService.getDataEventDependency(event.getEventId());
 
@@ -185,7 +196,7 @@ public class CslJobScheduler {
 				if (DataPublisherConstants.DB_STATUS_COMPLETED.equals(dataEvent.getStatus())) {
 					
 					
-					if (Constants.YTD_JOB.equals(dataTemplate.getTemplateName())) {
+					if (cslGroupTemplateIds.contains(event.getTemplateId())) {
 						dataEventService.updateDataEvent(event, DataPublisherConstants.DB_STATUS_COMPLETED,
 								Constants.EVENT_SUCCESSFULL);
 					}
@@ -213,10 +224,20 @@ public class CslJobScheduler {
 		if (!dataEvents.isEmpty()) {
 
 			List<DataEventTaskDef> cslEvents = dataEventTaskDefRepository.findByCslEvents();
-			dataEvents = dataEvents.stream().filter(event -> !Constants.YTD_JOB.equals(event.getFileName()))
+			
+			List<DataEventTaskDef> cslNonGroupEvents = cslEvents.stream()
+					.filter(event -> !event.getTaskType().equals(Constants.GROUP)).collect(Collectors.toList());
+			
+			List<Integer> cslGroupTemplateIds =  cslEvents.stream()
+					.filter(event -> event.getTaskType().equals(Constants.GROUP))
+					.map(DataEventTaskDef::getTemplateId)
 					.collect(Collectors.toList());
-
-			dataEvents.stream().forEach(event -> processReadyStateEvent(event, cslEvents));
+			
+			dataEvents.stream().forEach( event -> {
+				if(!cslGroupTemplateIds.contains(event.getTemplateId())){
+					processReadyStateEvent(event, cslNonGroupEvents);
+				}
+			});
 			
 
 		}
