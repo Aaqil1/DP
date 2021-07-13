@@ -127,9 +127,16 @@ public class DataBaseReader extends IDataReader {
 				}
 			}
 
-			// update status to Published
-			dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PUBLISHED);
-			dataEvent.setStatusDescription(totalTasks + " tasks published");
+			if (totalTasks > 0) {
+				// update status to Published
+				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PUBLISHED);
+				dataEvent.setStatusDescription(totalTasks + " tasks published");
+			} else {
+				// no tasks to publish
+				// update status to Completed
+				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_COMPLETED);
+				dataEvent.setStatusDescription("0/0 tasks completed");
+			}
 		} catch (Throwable th) {
 			th.printStackTrace();
 			log.error("Error occured while processing database data event " + dataEvent, th);
