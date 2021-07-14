@@ -1,6 +1,7 @@
 package com.cantor.cfsecured.datahub.scheduler;
 
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +41,8 @@ public class CslGroupScheduler {
 	@Autowired
 	private DataEventDependencyService eventDependencyService;
 
+	public static final int TASK_TEMPLATE = 0;
+
 	@Scheduled(fixedDelay = 1000)
 	public void getCslReadyEvents() {
 
@@ -52,8 +55,15 @@ public class CslGroupScheduler {
 			dataEvents.stream().forEach(event -> {
 				List<DataEventTaskDef> cslEvents = dataEventTaskDefRepository
 						.findEventsByCslTemplate(event.getTemplateId());
+				
+				List<DataEventTaskDef> cslTasksByEvent = cslEvents.stream()
+						.filter(csl -> csl.getEventTemplateId().equals( TASK_TEMPLATE)).collect(Collectors.toList());
 
-				processGroupJob(event, cslEvents);
+				if(cslTasksByEvent.isEmpty()) {
+					processGroupJob(event, cslEvents);
+				}else {
+					dataEventService.updateDataEvent(event, DataPublisherConstants.DB_STATUS_PENDING ,"Pending");
+				}
 
 			});
 		}
@@ -64,22 +74,22 @@ public class CslGroupScheduler {
 		IntStream.range(0, cslEvents.size()).forEach(index -> {
 
 			DataEventTaskDef definition = cslEvents.get(index);
+			
+			
 
-			if (definition.getEventTemplateId() > 0) {
-				DataTemplate dataTemplate = dataTemplateRepository.findById(definition.getEventTemplateId())
-						.orElseThrow(
-								() -> new RuntimeException("DataTemplate not found with id " + event.getTemplateId()));
+			DataTemplate dataTemplate = dataTemplateRepository.findById(definition.getEventTemplateId())
+					.orElseThrow(() -> new RuntimeException("DataTemplate not found with id " + event.getTemplateId()));
 
-				List<DataEvent> dataEventList = dataEventService
-						.getCslDataPendingEventsByStatus(DataPublisherConstants.DB_STATUS_PENDING);
+			List<DataEvent> dataEventList = dataEventService
+					.getCslDataPendingEventsByStatus(DataPublisherConstants.DB_STATUS_PENDING);
 
-				CslHandler cslJobHandler = readerRuleFactory.getCslJobHandler(definition.getTaskHandler());
-				DataEvent cslEventReady = cslJobHandler.createSubType(dataEventList, dataTemplate, event);
+			CslHandler cslJobHandler = readerRuleFactory.getCslJobHandler(definition.getTaskHandler());
+			DataEvent cslEventReady = cslJobHandler.createSubType(dataEventList, dataTemplate, event);
 
-				if (index == cslEvents.size() - 1) {
-					eventDependencyService.createDataEventDependency(event.getEventId(), cslEventReady.getEventId());
-				}
+			if (index == cslEvents.size() - 1) {
+				eventDependencyService.createDataEventDependency(event.getEventId(), cslEventReady.getEventId());
 			}
+
 		});
 
 		dataEventService.updateDataEvent(event, DataPublisherConstants.DB_STATUS_PROCESSING, "Created Events !");
