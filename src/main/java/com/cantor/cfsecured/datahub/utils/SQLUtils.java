@@ -18,6 +18,8 @@ public final class SQLUtils {
 	
 	public static final String GET_ALL_CSL_EVENTS = "select * from DataEventTaskDef where eventtemplateId  <> 0 Order by Seq  ";
 	
+	public static final String GET_EVENTS_BY_CSL_TEMPLATE = "select * from CPS_ODS..DataEventTaskDef where templateId = ?1 Order by Seq ";
+	
 	public static final String GET_EVENT_DEPENDENCY_BY_EVENT  ="select * from CPS_ODS..DataEventDependency where eventId = ?1 ";
 	
 	public static final String GET_EVENT_DEPENDENCY_BY_DEPENDENTS = " select * from CPS_ODS..DataEventDependency "

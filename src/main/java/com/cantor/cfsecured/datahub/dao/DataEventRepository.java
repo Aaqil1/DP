@@ -21,7 +21,7 @@ public interface DataEventRepository extends CrudRepository<DataEvent, Integer> 
 	void createDataEventTasks(@Param("eventId")int eventId);
 	
 	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent where dataEvent.status = ?1 and "
-			+ " dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates where sourceType='CSLJob') "
+			+ " dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates where templateType='CSLJob') "
 			+ " order by businessDate asc ")
 	List<DataEvent> getCslDataEventsByStatus(String status);
 	
