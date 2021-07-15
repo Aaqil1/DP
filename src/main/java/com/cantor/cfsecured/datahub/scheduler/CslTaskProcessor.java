@@ -10,28 +10,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import com.cantor.cfsecured.datahub.constants.Constants;
 import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
 import com.cantor.cfsecured.datahub.dao.DataEventTaskDependencyRepository;
 import com.cantor.cfsecured.datahub.dao.DataEventTaskRepository;
-import com.cantor.cfsecured.datahub.dao.DataTemplateRepository;
-import com.cantor.cfsecured.datahub.model.DataEvent;
 import com.cantor.cfsecured.datahub.model.DataEventTask;
 import com.cantor.cfsecured.datahub.model.DataEventTaskDependency;
-import com.cantor.cfsecured.datahub.model.DataTemplate;
-import com.cantor.cfsecured.datahub.service.DataEventService;
 
 @Component
 public class CslTaskProcessor {
 
 	@Autowired
 	private DataEventTaskRepository dataEventTaskRepository;
-
-	@Autowired
-	private DataEventService dataEventService;
-
-	@Autowired
-	private DataTemplateRepository dataTemplateRepository;
 
 	@Autowired
 	private DataEventTaskDependencyRepository taskDependencyRepository;
@@ -48,16 +37,8 @@ public class CslTaskProcessor {
 						.collect(Collectors.groupingBy(DataEventTask::getEventId));
 
 				tasksByEventMap.keySet().stream().forEach(eventId -> {
-					
-					DataEvent dataEvent = dataEventService.findById(eventId);
 					List<DataEventTask> tasksForEventId = tasksByEventMap.get(eventId);
-				
-					// get data template
-					DataTemplate dataTemplate = this.dataTemplateRepository.findById(dataEvent.getTemplateId())
-							.orElseThrow(() -> new RuntimeException(
-									"DataTemplate not found with id " + dataEvent.getTemplateId()));
-					
-					updateTasksForEvent(tasksForEventId, dataTemplate);
+					updateTasksForEvent(tasksForEventId);
 				});
 
 			}
@@ -67,29 +48,23 @@ public class CslTaskProcessor {
 		}
 	}
 
-	private void updateTasksForEvent(List<DataEventTask> tasksForEventId, DataTemplate dataTemplate) {
+	private void updateTasksForEvent(List<DataEventTask> tasksForEventId) {
 		tasksForEventId.stream().forEach(task -> {
-			
-			// TODO :: Publishing logic based on the Protocol
-			if (Constants.TEMPLATE_SUBTYPE_TASK.equals(dataTemplate.getTemplateSubType())) {
+			DataEventTaskDependency dependency = taskDependencyRepository.findByTaskId(task.getTaskId());
 
-				DataEventTaskDependency dependency = taskDependencyRepository
-						.findByTaskId(task.getTaskId());
+			if (null == dependency) {
+				updateEventTask(task);
+			} else {
+				Optional<DataEventTask> previousTask = dataEventTaskRepository
+						.findById(dependency.getDependentTaskId());
 
-				if (null == dependency) {
-					updateEventTask(task);
-				} else {
-					Optional<DataEventTask> previousTask = dataEventTaskRepository
-							.findById(dependency.getDependentTaskId());
-
-					if (previousTask.isPresent()) {
-						if (DataPublisherConstants.DB_STATUS_COMPLETED
-								.equals(previousTask.get().getStatus())) {
-							updateEventTask(task);
-						}
+				if (previousTask.isPresent()) {
+					if (DataPublisherConstants.DB_STATUS_COMPLETED.equals(previousTask.get().getStatus())) {
+						updateEventTask(task);
 					}
 				}
 			}
+
 		});
 	}
 
