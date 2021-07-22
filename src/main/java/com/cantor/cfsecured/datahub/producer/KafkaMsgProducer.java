@@ -51,14 +51,8 @@ public class KafkaMsgProducer {
 		
 		Producer<String, String> producer = new KafkaProducer
 		         <String, String>(props);
-		long startTime = System.currentTimeMillis();
-		System.out.println("start time in Producer"+ startTime);
 		producer.send(new ProducerRecord<String, String>(topicName, Integer.toString(msg.length()), 
 	        		msg));
-		long endTime = System.currentTimeMillis();
-        System.out.println("end time in producer "+endTime);
-        float sec = (endTime - startTime) / 1000F;
-        System.out.println("seconds lap in Producer "+sec);
 	    log.info("Message sent successfully");
 	    producer.close();
 	}
