@@ -21,14 +21,14 @@ public class ProducerConfig {
 		props.put("bootstrap.servers",bootStrapServers);
 		props.put("acks", "all");
 		props.put("retries", 0);
-		props.put("batch.size", 16384*4);
+		props.put("batch.size", 16384);
 		props.put("linger.ms", 1);
 		props.put("buffer.memory", 33554432);
 		props.put("key.serializer", 
 		         StringSerializer.class.getName());
 		props.put("value.serializer", 
 				StringSerializer.class.getName());
-		props.put("max.block.ms",15000);
+		
 		return props;
 	}
 }
