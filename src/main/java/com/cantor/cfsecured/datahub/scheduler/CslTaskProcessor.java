@@ -29,7 +29,7 @@ public class CslTaskProcessor {
 	public void performDataEventTasksForEvent() {
 		try {
 			List<DataEventTask> dataEventTasks = dataEventTaskRepository
-					.findByStatus(DataPublisherConstants.DB_STATUS_READY);
+					.findCslTaskByStatus(DataPublisherConstants.DB_STATUS_READY);
 
 			if (dataEventTasks != null && !dataEventTasks.isEmpty()) {
 

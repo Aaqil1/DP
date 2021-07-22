@@ -13,7 +13,12 @@ public interface DataEventTaskRepository extends CrudRepository<DataEventTask, I
 			+ " on evt.eventId = task.eventId  and evt.templateId "
 			+ " in (select templateId from CPS_ODS.dbo.DataTemplates where templateType ='CSLJob') "
 			+ " and task.status = ?1 ")
+	List<DataEventTask> findCslTaskByStatus(String status);
+	
+	
+	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEventTask where status = ?1")
 	List<DataEventTask> findByStatus(String status);
+
 	
 	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEventTask where eventid = ?1")
 	List<DataEventTask> findByEventId(Integer eventId);
