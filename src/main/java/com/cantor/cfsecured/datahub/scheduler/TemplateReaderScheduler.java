@@ -50,6 +50,7 @@ public class TemplateReaderScheduler {
 				messageTempSet.add(dataTemplate.getSourcePath());
 			}
 		}
+	
 		log.info("size of source path list {}",fileWatchDir);
 		Iterator<String> watchItr = fileWatchDir.iterator();
 		while(watchItr.hasNext()) {

@@ -2,13 +2,21 @@ package com.cantor.cfsecured.datahub.watcher;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.FilenameFilter;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 import org.apache.commons.io.comparator.LastModifiedFileComparator;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,26 +52,33 @@ public class CustomFileWatcher {
 	@Autowired
 	private DataReaderRuleFactory dataReaderRuleFactory;
 	
+	private Set<String> processingFilesSet = new HashSet<String>();
+	
 	@Async
 	public void execute(String sourcePath) {
 		log.info("Entering execute Method of CustomFileWatcher ");
-		
+	
 		Iterable<DataTemplate> dataTemplates = dataTemplateService.getTemplatesBySourcePath(sourcePath); 
+		List<String> validFiles = getValidTemplateSourceName(dataTemplates);
+		
+		System.out.println("CF Thread.activeCount()------------------------>"+Thread.activeCount());
+		
 		Path path = null;
 		Path dbSrcPath = null;
+		
 		try {
-			dbSrcPath = Paths.get(sourcePath);
+			dbSrcPath =  Paths.get(sourcePath);
 			path = Paths.get(dbSrcPath.toUri());
 			log.info("path to netwrok Drive {}",path.toString());
 			File sharedFolder = path.toFile();
-			/*File[] files = sharedFolder.listFiles(new FilenameFilter() {
-
+			File[] files = sharedFolder.listFiles(new FilenameFilter() {
+				
 				@Override
-				public boolean accept(File dir, String name) {
-					return name.endsWith(".txt");
-				}});*/
+				public boolean accept(File dir, String name) { 
+					return validFiles.stream().anyMatch(name::startsWith) ;
+				}
+			});
 			
-			File[] files = sharedFolder.listFiles();
 			
 			if(files != null) {
 				log.info("size of files {}", files.length);
@@ -72,22 +87,15 @@ public class CustomFileWatcher {
 				
 				Stream<File> stream = Stream.of(files);
 				stream.forEach(file -> {
-					
-					boolean isFileCopiedCompletely = checkIfFileCopied(file);
-					
-					if(isFileCopiedCompletely) {
-						log.info("File copy completed {}",file.getName());
-						DataTemplate dataTemplate = prepareFileProcessingData(dataTemplates, file.getName());
-						
-						if(dataTemplate != null) {
+					DataTemplate dataTemplate = prepareFileProcessingData(dataTemplates, file.getName());
+					if(dataTemplate != null) {
 							log.info("file Name in INNER for loop {}", file.getName());
 							boolean isFileAlreadyProcessed = fileProcessingService.isFileAlreadyProcessed(dataTemplate.getTemplateId(), file.getName());
-							if(!isFileAlreadyProcessed) {
-								
+							if(!isFileAlreadyProcessed && !processingFilesSet.contains(file.getName())) {
+								processingFilesSet.add(file.getName());
 								IDataReader dataReader = dataReaderRuleFactory.getDataProcessingClass(dataTemplate.getSourceType());
 								dataReader.processFile(dataTemplate, file);
 								
-								//fileReaderScheduler.processFile(dataTemplate, file);
 							} else {
 								log.info("File Already processed {}",file.getName());
 								
@@ -95,17 +103,14 @@ public class CustomFileWatcher {
 								if(isFileProcessingCompleted) {
 									fileProcessingService.moveFile(file, fileProcessingService.getDestinationDirPath(dataTemplate.getSourcePath(), FILE_ARCHIVE_FOLDER_NAME));
 									fileProcessingService.deleteFile(file);
+									processingFilesSet.remove(file.getName());
 								}
 							}
 						} else {
 							log.info("No Template found in DataBase for given file -> {}",file.getName());
 						}
-					} else {
-						log.info("File copy is in progress {}",file.getName());
-					}
-					
+
 				});
-				
 				
 			} else {
 				log.info("No files found at this moment in Network drive ");
@@ -120,23 +125,21 @@ public class CustomFileWatcher {
 	
 	private DataTemplate prepareFileProcessingData(Iterable<DataTemplate> dataTemplates, String fileName) {
 		log.info("Entering method prepareFileProcessingData ");
-		DataTemplate dataTemplate = null;
-		Iterator<DataTemplate> itr = dataTemplates.iterator();
-		int counter = 0;
-		while(itr.hasNext()) {
-			dataTemplate = itr.next();
-			if(fileName.startsWith(dataTemplate.getSourceName()) && dataTemplate.getSourceType().equalsIgnoreCase(fileName.substring(fileName.lastIndexOf('.')+1))) {
-				counter++;
-				log.info("Exiting method prepareFileProcessingData with number of records Found -> {}", counter);
-				break;
-				//return dataTemplate;
-			} else {
-				dataTemplate = null;
-			}
-		}
-		log.info("Exiting method prepareFileProcessingData with number of records Found -> {}", counter);
-		return dataTemplate;
+		
+		Optional<DataTemplate> optionalTemplate = StreamSupport.stream(dataTemplates.spliterator(), Boolean.FALSE)
+		.filter(template-> fileName.startsWith(template.getSourceName()) &&
+				template.getSourceType().equalsIgnoreCase(fileName.substring(fileName.lastIndexOf('.')+1))).findFirst();
+		
+		return optionalTemplate.orElse(null);
+		
 	}
+	
+	private List<String> getValidTemplateSourceName(Iterable<DataTemplate> dataTemplates) {
+		return StreamSupport.stream(dataTemplates.spliterator(), Boolean.FALSE)
+				.map(DataTemplate::getSourceName).collect(Collectors.toList());
+		
+	}
+	
 	
 	private boolean checkIfFileCopied(File file) {
 		log.info(" file Name for copy completed check {} ",file.getName());
