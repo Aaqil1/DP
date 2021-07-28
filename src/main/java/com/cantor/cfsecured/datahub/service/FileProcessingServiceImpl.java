@@ -14,10 +14,12 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -109,14 +111,11 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	public void readFile(File latestFile, DataTemplate dataTemplate) {
 
 		log.info("Entering method readFile");
-
+		
 		final CSVParser parser;
-
+		
 		boolean isEtfFile = latestFile.getName().contains("ETF");
-
 		Iterable<ETFClassification> etfClassifications = etfSecuritiesService.getAllEtfSecurities();
-		Iterator<ETFClassification> etfClassIter = etfClassifications.iterator();
-
 		if (!isEtfFile) {
 
 			parser = new CSVParserBuilder()
@@ -144,6 +143,9 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		setBusinessDateAndEventType(dataEvent, latestFile.getName(), dataTemplate.getSourceName(), dataTemplate.getFrequencyOverride());
 		
 		DataEvent persistedObj = save(dataEvent);
+		
+		List<DataEventTask> dataEventTaskList = new ArrayList<DataEventTask>();
+		
 		String status = null;
 		String statusDescription = null;
 		boolean fileReadingSuccessful = false;
@@ -215,6 +217,12 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 
 					boolean isValidRecord;
 
+				
+					// get the required JSON String.
+
+					
+					String jsonMsg;
+					
 					if (!isEtfFile) {
 
 						isValidRecord = isValidRecord(templateFields, nextLine);
@@ -223,22 +231,20 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 
 						isValidRecord = isValidEtfLine(nextLine, etfClassifications);// true;
 					}
-					// get the required JSON String.
-
-					String jsonMsg;
-
+					
 					if (isEtfFile) {
-						if (isValidEtfLine(nextLine, etfClassifications)) {
+						if (isValidRecord) {
 							jsonMsg = getTheJSONStringETF(dataTemplate.getTemplateId(), templateFields, nextLine);
+							
 						} else {
 							continue;
 						}
 					} else {
 
 						jsonMsg = getTheJSONString(dataTemplate.getTemplateId(), templateFields, nextLine);
-
+						
 					}
-
+					
 					if (isValidRecord) {
 						log.info("Valid record found as required fields are Present ");
 						// code to populated the record with status=Processed
@@ -256,13 +262,20 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 
 					DataEventTask dataEventTask = populateTemplateEventTask(persistedObj.getEventId(), jsonMsg, status,
 							statusDescription);
-
-					if (isValidRecord) {
-						String updatedJson = getUpdatedJson(dataEventTask, jsonMsg);
-						kafkaPublisherService.sendMsgToKafka(dataTemplate.getDistributionInfo(), updatedJson);
-					}
-
-				}
+					dataEventTaskList.add(dataEventTask);
+					
+				}  ///end while
+				
+				dataEventTaskRepository.saveAll(dataEventTaskList);
+				log.info(" Publishing the file content to  KAFKA after file reading for {} ",(System.currentTimeMillis()- startTime));
+				
+				dataEventTaskList.stream()
+						.filter(task-> DataPublisherConstants.DB_STATUS_PUBLISHED.equals(task.getStatus()))
+						.forEach(dataEventTask ->{
+							String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
+							kafkaPublisherService.sendMsgToKafka(dataTemplate.getDistributionInfo(), updatedJson);
+						});
+						
 
 				dataEvent.setStatusDescription(
 						"File reading is Completed for fileName " + latestFile.getName() + " and TemplatedId "
@@ -272,6 +285,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
 				dataEvent.setTimeTotal(endTime - startTime);
 				save(dataEvent);
+				
 				fileReadingSuccessful = true;
 
 			} else {
@@ -563,7 +577,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		dataEventTask.setCreationTime(new Date(System.currentTimeMillis()));
 		dataEventTask.setLastModifiedTime(new Date(System.currentTimeMillis()));
 		dataEventTask.setLastModifiedBy("SYSTEM");
-		dataEventTaskRepository.save(dataEventTask);
+		
 		log.info("Exiting the method populateTemplateEventTask ");
 		return dataEventTask;
 	}
@@ -611,7 +625,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			ex.printStackTrace();
 		}
 
-		log.info("JSON to Publish  -> {}", obj.toString());
+		//log.info("JSON to Publish  -> {}", obj.toString());
 		log.info("Exiting method getUpdatedJson ");
 		return obj.toString();
 	}
