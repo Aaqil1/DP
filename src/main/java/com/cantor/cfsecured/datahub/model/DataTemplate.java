@@ -51,6 +51,9 @@ public class DataTemplate {
 	@Column(name="frequencyoverride")
 	private String frequencyOverride;
 	
+	@Column(name="distributiontype")
+	private String distributionType;
+	
 	public String getTemplateType() {
 		return templateType;
 	}
@@ -62,4 +65,5 @@ public class DataTemplate {
 	public String getTemplateSubType() {
 		return templateSubType;
 	}
+
 }

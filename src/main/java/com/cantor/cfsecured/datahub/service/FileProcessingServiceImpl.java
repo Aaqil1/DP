@@ -20,6 +20,7 @@ import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -28,6 +29,7 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import com.cantor.cfsecured.datahub.constants.Constants;
 import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
 import com.cantor.cfsecured.datahub.dao.DataEventRepository;
 import com.cantor.cfsecured.datahub.dao.DataEventTaskRepository;
@@ -216,16 +218,18 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 							 dataEventTaskList,  templateFields);
 				}
 				
-				dataEventTaskRepository.saveAll(dataEventTaskList);
+				Iterable<DataEventTask> dataEventTaskListInserted =  dataEventTaskRepository.saveAll(dataEventTaskList);
 				log.info(" Publishing the file content to  KAFKA after file reading for {} ",(System.currentTimeMillis()- startTime));
 				
-				dataEventTaskList.stream()
+				if( !Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())) {
+					
+					StreamSupport.stream(dataEventTaskListInserted.spliterator(), Boolean.FALSE)
 						.filter(task-> DataPublisherConstants.DB_STATUS_PUBLISHED.equals(task.getStatus()))
 						.forEach(dataEventTask ->{
 							String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
 							kafkaPublisherService.sendMsgToKafka(dataTemplate.getDistributionInfo(), updatedJson);
 						});
-						
+				}		
 
 				dataEvent.setStatusDescription(
 						"File reading is Completed for fileName " + latestFile.getName() + " and TemplatedId "

@@ -28,9 +28,7 @@ public class ProducerConfig {
 		         StringSerializer.class.getName());
 		props.put("value.serializer", 
 				StringSerializer.class.getName());
-
-		props.put("max.block.ms",2500);
-
+		props.put("max.block.ms",3000);
 		return props;
 	}
 }
