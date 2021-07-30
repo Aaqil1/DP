@@ -18,7 +18,7 @@ public final class Constants {
 	public static final String EVENT_PENDING_MSG = "waiting for dependendent events to complete !";
 	public static final String EVENT_READY_MSG = "Ready" ;
 	
-	
-	public static final String YTD_JOB = "YTD_JOB";
+
+	public static final String GROUP = "Group";
 	
 }

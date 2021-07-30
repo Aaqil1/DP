@@ -1,8 +1,7 @@
 buildscript {
 	repositories {
-		mavenLocal()
-		mavenCentral()
-		maven { url "https://plugins.gradle.org/m2/" }
+		maven { url "https://nexus.us.prod.cad.local/repository/maven-plugins.gradle.org/" }
+		maven { url "https://nexus.us.prod.cad.local/repository/maven-central/" }
 	}
 	dependencies {
 		classpath("org.springframework.boot:spring-boot-gradle-plugin:${springBootVersion}")
@@ -10,28 +9,44 @@ buildscript {
 }
 
 plugins {
-    id 'net.ltgt.apt' version '0.10'
+	id 'net.ltgt.apt' version '0.10'
+	id "com.gorylenko.gradle-git-properties" version "1.5.2"
 }
 
 apply plugin: 'java'
+apply plugin: 'maven'
 apply plugin: 'eclipse'
-apply plugin: 'application'
+//apply plugin: 'application'
 apply plugin: 'org.springframework.boot'
 apply plugin: 'io.spring.dependency-management'
-apply plugin: 'project-report'  // gradle htmlDependencyReport
+//apply plugin: 'project-report'  // gradle htmlDependencyReport
 
-mainClassName = 'com.cantor.cfsecured.datahub.DataHubPublisherApplication'
+repositories {
+	maven { url "${releasesUrl}" }
+	maven { url "https://nexus.us.prod.cad.local/repository/maven-central/" }
+	maven { url "https://nexus.us.prod.cad.local/repository/maven-cantor-equity-3rdParty/" }
+	maven { url "http://longmoart:8081/artifactory/libs-release/" }
+	//maven { url 'http://usitdweb-vd1:8080/archiva/repository/3rdPartyLocal/' }
+}
+
+//mainClassName = 'com.cantor.cfsecured.datahub.DataHubPublisherApplication'
 
 group = 'com.cantor.cfsecured.datahub'
-version = '1.0.111-SNAPSHOT'
+archivesBaseName = 'data-publisher'
+version = '1.1'
+//version = '1.0.111-SNAPSHOT'
 sourceCompatibility = 1.8
 targetCompatibility = 1.8
 
-repositories {
-	mavenCentral()
-    
-    // local Cantor stuff - mainly sybase jconnect 
-    maven { url 'http://usitdweb-vd1:8080/archiva/repository/3rdPartyLocal/' }
+springBoot {
+    buildInfo()
+    mainClassName = 'com.cantor.cfsecured.datahub.DataHubPublisherApplication'
+}
+
+dependencyManagement {
+    imports {
+         mavenBom 'org.springframework.cloud:spring-cloud-dependencies:Hoxton.SR1'
+    }
 }
 
 dependencies {
@@ -68,4 +83,99 @@ dependencies {
 	compile("com.github.ben-manes.caffeine:caffeine:2.6.2")
 	compile group: 'com.zaxxer', name: 'HikariCP-java7', version: '2.4.13'
 		
+}
+
+def getNextReleaseVersion() {
+ 	def url = "${releasesUrl}" + project.group.toString().replace('.', '/') + "/" + project.archivesBaseName + "/maven-metadata.xml";
+	try {
+		def data = new URL(url).getText()
+		def currentVersion = project.version.toString();
+		println "Current version is ${currentVersion} looking for minor versions of this branch"
+		def maxVersion = Arrays.stream(data.split("\n"))
+				.filter({def l -> l.contains("<version>")})
+				.map({def l -> l.substring(l.indexOf("<version>") + "<version>".length(), l.indexOf("</version>"))})
+				.map({def l -> l.trim()})
+				.filter({def l -> l.startsWith(currentVersion)})
+				.map({def v -> v.substring(currentVersion.length() + 1)})
+				.mapToLong({def v -> Long.valueOf(v)})
+				.max().orElse(0);
+		println "Currently last minor version found is ${maxVersion}"
+		def nextVersion = currentVersion + "." + (maxVersion + 1).toString()
+		println "Next release version is " + nextVersion;
+		return nextVersion;
+	} catch (e) {
+		println e.toString()
+		return project.version.toString() + ".0";
+	}
+}
+
+def getNextSnapshotVersion() {
+	def url = "${snapshotsUrl}" + project.group.toString().replace('.', '/') + "/" + project.archivesBaseName + "/maven-metadata.xml";
+	try {
+		def data = new URL(url).getText()
+		def currentVersion = project.version.toString();
+		println "Current version is ${currentVersion} looking for minor versions of this branch"
+		def maxVersion = Arrays.stream(data.split("\n"))
+				.filter({def l -> l.contains("<version>")})
+				.map({def l -> l.substring(l.indexOf("<version>") + "<version>".length(), l.indexOf("</version>"))})
+				.map({def l -> l.trim()})
+				.filter({def l -> l.startsWith(currentVersion)})
+				.map({def v -> v.substring(currentVersion.length() + 1,v.indexOf("-SNAPSHOT"))})
+				.mapToLong({def v -> Long.valueOf(v)})
+				.max().orElse(0);
+		println "Currently last minor version found is ${maxVersion}"
+		def nextVersion = currentVersion + "." + (maxVersion + 1).toString()+"-SNAPSHOT"
+		println "Next Snapshot version is " + nextVersion;
+		return nextVersion;
+	} catch (e) {
+		println e.toString()
+		return project.version.toString() + ".0-SNAPSHOT";
+	}
+}
+
+def getBuildType() {
+	def buildType = System.getProperty("buildType");
+	if(buildType) {
+		println "buildType : "+buildType;
+		return buildType;
+	} else {
+		println "buildType is null default to snapshot";
+		return "snapshot";	
+	}
+}
+
+
+
+bootJar() {
+	manifest {
+		 attributes 'Implementation-Version': getBuildType().contains('release')?getNextReleaseVersion():getNextSnapshotVersion()		 
+	}	
+}
+
+uploadArchives {
+	repositories {
+		mavenDeployer {
+			if(getBuildType().contains('release')) {
+				version = getNextReleaseVersion()
+				println "uploading version "+version;
+				repository(url: "${releasesUrl}") {
+					authentication(userName: "${artifactory_user}", password: "${artifactory_password}")
+				}
+			} else {
+				version = getNextSnapshotVersion()
+				snapshotRepository(url: "${snapshotsUrl}") {
+					authentication(userName: "${artifactory_user}", password: "${artifactory_password}")
+				}
+			}
+			pom {
+				project {
+					parent {
+						groupId "org.springframework.boot"
+						artifactId "spring-boot-starter-counterpartyParent"
+						version "${springBootVersion}"
+					}
+				}
+			}
+		}
+	}
 }

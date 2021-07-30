@@ -127,9 +127,16 @@ public class DataBaseReader extends IDataReader {
 				}
 			}
 
-			// update status to Published
-			dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PUBLISHED);
-			dataEvent.setStatusDescription(totalTasks + " tasks published");
+			if (totalTasks > 0) {
+				// update status to Published
+				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PUBLISHED);
+				dataEvent.setStatusDescription(totalTasks + " tasks published");
+			} else {
+				// no tasks to publish
+				// update status to Completed
+				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_COMPLETED);
+				dataEvent.setStatusDescription("0/0 tasks completed");
+			}
 		} catch (Throwable th) {
 			th.printStackTrace();
 			log.error("Error occured while processing database data event " + dataEvent, th);
@@ -193,16 +200,16 @@ public class DataBaseReader extends IDataReader {
 
 	private String getExceptionMessage(Throwable th, int maxLen) {
 		StringBuilder sb = new StringBuilder();
-		for (int i = 0; i < 3 || th != null; i++) {
+		for (int i = 0; i < 3 && th != null; i++) {
 			if (sb.length() > 0) {
-				sb.append(" -- ");
+				sb.append(" | ");
 			}
 			sb.append(th.getClass().getName()).append(':').append(th.getMessage());
 			th = th.getCause();
 		}
 		String str = sb.toString();
 		// shorten the string by using short forms for known exceptions
-		str.replaceAll("RuntimeException", "RTE").replaceAll("NullPointerException", "NPE");
+		str = str.replaceAll("RuntimeException", "RTE").replaceAll("NullPointerException", "NPE");
 		if (maxLen > 0 && str.length() > maxLen) {
 			return str.substring(0, maxLen);
 		} else {
