@@ -1,6 +1,8 @@
 package com.cantor.cfsecured.datahub.pbtrade.controller;
 
 import java.sql.Date;
+import java.util.List;
+import java.util.stream.IntStream;
 
 import javax.mail.MessagingException;
 
@@ -39,8 +41,6 @@ public class TaxlotController {
 	
 	@Autowired
 	private ReprocessorService reprocessorService;
-	
-	public static final String ALL = "ALL";
 
 	@RequestMapping(value = "/update/intraprice", method = RequestMethod.GET)
 	public void updateIntraPrice(@RequestParam("BusinessDate") Date businessDate) {
@@ -154,41 +154,20 @@ public class TaxlotController {
 
 		log.info("taxlots - reprocess DTD job for {}", businessDate);
 		
-		DataEventParameters parameters = createEventParameters(acctNbr, productId);
-		
+		DataEventParameters parameters = reprocessorService.createEventParameters(acctNbr, productId);
+		String json = reprocessorService.createJsonParameters(parameters);
 		reprocessorService.prepareDataForReprocessing(businessDate, parameters.getAccountNumber(), parameters.getProductId());
 		
-		this.dataEventService.createDataEvent("YTD_JOB_ReProcess", businessDate.toLocalDate(), "EOD", createJsonParameters(parameters));
+		List <Date> businessDays = reprocessorService.findAllBusinessDaysTillDate(businessDate);
+		
+		IntStream.range(0, businessDays.size()-1).forEach(index -> {
+			this.dataEventService.createDataEvent("YTD_JOB_ReProcess", businessDays.get(index).toLocalDate(),
+					"EOD",json);
+		});
+		
 		return "SUCCESS";
 	}
 
-	private String createJsonParameters(DataEventParameters parameters) {
-		
-		String json = null;
-			
-		 ObjectMapper mapper = ObjectMapperUtil.getObjectMapper();
-         try {
-             json = mapper.writeValueAsString(parameters);
-           
-         } catch (JsonProcessingException e) {
-             e.printStackTrace();
-         }
-         
-         return json;
-	}
-
-	private DataEventParameters createEventParameters(String acctNbr, String productId) {
-		DataEventParameters parameters = new DataEventParameters();
-		if(StringUtils.isNotBlank(acctNbr)) {
-			parameters.setAccountNumber(acctNbr);
-		}else {
-			parameters.setAccountNumber(ALL);
-		}
-		if(StringUtils.isNotBlank(productId)){
-			parameters.setProductId(Long.valueOf(productId));
-		}else {
-			parameters.setProductId(Long.valueOf(0));
-		}
-		return parameters;
-	}
+	
+	
 }
