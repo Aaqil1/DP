@@ -1,5 +1,8 @@
 package com.cantor.cfsecured.datahub.dao;
 
+import java.sql.Date;
+import java.util.List;
+
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 
@@ -15,4 +18,11 @@ public interface BuisnessDateRepository extends CrudRepository<BusinessDayDim, I
 	
 	@Query(nativeQuery=true, value="SELECT CONVERT(VARCHAR(10),DATEADD(DD, DATEDIFF(DD, 0, ?1), -1),120)")
 	String getPreviousDate(String knowDate);
+	
+	@Query(nativeQuery = true, value = " SELECT DISTINCT CAST(KnowDate AS DATE) FROM CPS_RDS..BusinessDayDim "
+			+ " WHERE KnowDate BETWEEN ?1 AND "
+			+ " (SELECT DISTINCT CAST(KnowDate AS DATE) FROM CPS_RDS..BusinessDayDim "
+			+ " WHERE ActiveInd ='Y') "
+			+ " ORDER BY CAST(KnowDate AS DATE) ")
+	List<Date> findAllBusinessDaysTillDate (Date fromDate);
 }
