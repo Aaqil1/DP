@@ -161,7 +161,7 @@ public class DataBaseReader extends IDataReader {
 	private String replaceParams(String sql, java.sql.Date businessDate, String params) {
 		log.info("replacing params - business date {} and {}", businessDate, params);
 		if (sql != null && businessDate != null) {
-			if (params == null || params.trim().length() > 0) {
+			if (params == null || params.trim().length() == 0) {
 				// no params specified
 				// replace only business date
 				String busDate = DATE_FORMAT.format(businessDate);
