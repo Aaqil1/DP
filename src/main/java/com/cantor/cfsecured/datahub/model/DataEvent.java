@@ -52,4 +52,7 @@ public class DataEvent {
 	
 	@Column(name = "eventtype")
 	private String eventType;
+	
+	@Column(name = "params")
+	private String params;
 }

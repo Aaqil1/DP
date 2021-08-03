@@ -4,16 +4,22 @@ import java.sql.Date;
 
 import javax.mail.MessagingException;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.cantor.cfsecured.datahub.model.DataEventParameters;
 import com.cantor.cfsecured.datahub.pbtrade.model.EodTaxlotsRecon;
 import com.cantor.cfsecured.datahub.pbtrade.service.EmailNotificationService;
 import com.cantor.cfsecured.datahub.pbtrade.service.IntraTaxlotsService;
+import com.cantor.cfsecured.datahub.pbtrade.service.ReprocessorService;
 import com.cantor.cfsecured.datahub.service.DataEventService;
+import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -30,6 +36,11 @@ public class TaxlotController {
 
 	@Autowired
 	private DataEventService dataEventService;
+	
+	@Autowired
+	private ReprocessorService reprocessorService;
+	
+	public static final String ALL = "ALL";
 
 	@RequestMapping(value = "/update/intraprice", method = RequestMethod.GET)
 	public void updateIntraPrice(@RequestParam("BusinessDate") Date businessDate) {
@@ -97,14 +108,14 @@ public class TaxlotController {
 	@RequestMapping(value = "/trigger/hft-trades-processing", method = RequestMethod.GET)
 	public String triggerHftTradesProcessing(@RequestParam("BusinessDate") Date businessDate) {
 		log.info("taxlots - triggering hft trades processing for {}", businessDate);
-		this.dataEventService.createDataEvent("HFT_Activities_FctIntraTaxlots", businessDate.toLocalDate(), "EOD");
+		this.dataEventService.createDataEvent("HFT_Activities_FctIntraTaxlots", businessDate.toLocalDate(), "EOD", null);
 		return "SUCCESS";
 	}
 
 	@RequestMapping(value = "/trigger/intra-trades-processing", method = RequestMethod.GET)
 	public String triggerIntraTradesProcessing(@RequestParam("BusinessDate") Date businessDate) {
 		log.info("taxlots - triggering intra trades processing for {}", businessDate);
-		this.dataEventService.createDataEvent("FctTradeActivity_To_FctIntraTaxlots", businessDate.toLocalDate(), "EOD");
+		this.dataEventService.createDataEvent("FctTradeActivity_To_FctIntraTaxlots", businessDate.toLocalDate(), "EOD", null);
 		return "SUCCESS";
 	}
 	
@@ -119,21 +130,65 @@ public class TaxlotController {
 	@RequestMapping(value = "/trigger/stock-detail-processing", method = RequestMethod.GET)
 	public String triggerStockDetailProcessing(@RequestParam("BusinessDate") Date businessDate) {
 		log.info("taxlots - triggering stock detail processing for {}", businessDate);
-		this.dataEventService.createDataEvent("Stock_Activities_FctIntraTaxlots", businessDate.toLocalDate(), "EOD");
+		this.dataEventService.createDataEvent("Stock_Activities_FctIntraTaxlots", businessDate.toLocalDate(), "EOD", null);
 		return "SUCCESS";
 	}
 
 	@RequestMapping(value = "/trigger/baseline-processing", method = RequestMethod.GET)
 	public String triggerBaselineProcessing(@RequestParam("BusinessDate") Date businessDate) {
 		log.info("taxlots - triggering baseline taxlots processing for {}", businessDate);
-		this.dataEventService.createDataEvent("FctIntraTaxlotsBaseline", businessDate.toLocalDate(), "EOD");
+		this.dataEventService.createDataEvent("FctIntraTaxlotsBaseline", businessDate.toLocalDate(), "EOD", null);
 		return "SUCCESS";
 	}
 	
 	@RequestMapping(value = "/trigger/dtd", method = RequestMethod.GET)
 	public String triggerDailyJob(@RequestParam("BusinessDate") Date businessDate) {
 		log.info("taxlots - triggering DTD job for {}", businessDate);
-		this.dataEventService.createDataEvent("DTD_JOB", businessDate.toLocalDate(), "EOD");
+		this.dataEventService.createDataEvent("DTD_JOB", businessDate.toLocalDate(), "EOD", null);
 		return "SUCCESS";
+	}
+	
+	@RequestMapping(value = "/trigger/reprocess", method = RequestMethod.GET)
+	public String triggerReprocessJob(@RequestParam("BusinessDate") Date businessDate,
+			@RequestParam("AcctNbr") String acctNbr, @RequestParam("ProductId") String productId) {
+
+		log.info("taxlots - reprocess DTD job for {}", businessDate);
+		
+		DataEventParameters parameters = createEventParameters(acctNbr, productId);
+		
+		reprocessorService.prepareDataForReprocessing(businessDate, parameters.getAccountNumber(), parameters.getProductId());
+		
+		this.dataEventService.createDataEvent("YTD_JOB_ReProcess", businessDate.toLocalDate(), "EOD", createJsonParameters(parameters));
+		return "SUCCESS";
+	}
+
+	private String createJsonParameters(DataEventParameters parameters) {
+		
+		String json = null;
+			
+		 ObjectMapper mapper = ObjectMapperUtil.getObjectMapper();
+         try {
+             json = mapper.writeValueAsString(parameters);
+           
+         } catch (JsonProcessingException e) {
+             e.printStackTrace();
+         }
+         
+         return json;
+	}
+
+	private DataEventParameters createEventParameters(String acctNbr, String productId) {
+		DataEventParameters parameters = new DataEventParameters();
+		if(StringUtils.isNotBlank(acctNbr)) {
+			parameters.setAccountNumber(acctNbr);
+		}else {
+			parameters.setAccountNumber(ALL);
+		}
+		if(StringUtils.isNotBlank(productId)){
+			parameters.setProductId(productId);
+		}else {
+			parameters.setProductId(ALL);
+		}
+		return parameters;
 	}
 }

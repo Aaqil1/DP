@@ -25,7 +25,8 @@ public class CslEventHandler implements CslHandler{
 	public DataEvent createSubType(List<DataEvent> dataEventList , DataTemplate template, DataEvent cslEventToBeProcessed) {
 		
 		DataEvent newEvent = dataEventService.createCslDataEvent(template.getTemplateName(),
-				cslEventToBeProcessed.getBusinessDate().toLocalDate(),EOD, DataPublisherConstants.DB_STATUS_PENDING);
+				cslEventToBeProcessed.getBusinessDate().toLocalDate(),EOD,
+				DataPublisherConstants.DB_STATUS_PENDING, cslEventToBeProcessed.getParams());
 		createEventDependencyBasedOnPendingEvents(newEvent, dataEventList);
 	
 		return newEvent;

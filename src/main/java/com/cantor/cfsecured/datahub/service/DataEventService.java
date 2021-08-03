@@ -11,10 +11,10 @@ import lombok.NonNull;
 
 @Service
 public interface DataEventService {
-	DataEvent createDataEvent(@NonNull String templateName, @NonNull LocalDate businessDate, String eventType);
+	DataEvent createDataEvent(@NonNull String templateName, @NonNull LocalDate businessDate, String eventType, String params);
 
 	DataEvent createCslDataEvent(@NonNull String templateName, @NonNull LocalDate businessDate, String eventType,
-			String status);
+			String status, String params);
 
 	List<DataEvent> getCslDataEventsByStatus(String status);
 

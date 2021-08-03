@@ -23,7 +23,8 @@ public class DataEventServiceImpl implements DataEventService {
 	private DataTemplateService dataTemplateService;
 
 	@Override
-	public DataEvent createDataEvent(@NonNull String templateName, @NonNull LocalDate businessDate, String eventType) {
+	public DataEvent createDataEvent(@NonNull String templateName,
+			@NonNull LocalDate businessDate, String eventType, String params) {
 		if (eventType == null) {
 			eventType = "EOD";
 		}
@@ -38,13 +39,14 @@ public class DataEventServiceImpl implements DataEventService {
 		dataEvent.setLastModifiedTime(new java.util.Date());
 		dataEvent.setEventType(eventType);
 		dataEvent.setLastModifiedBy("SYSTEM");
+		dataEvent.setParams(params);
 
 		return this.dataEventRepository.save(dataEvent);
 	}
 
 	@Override
 	public DataEvent createCslDataEvent(@NonNull String templateName, @NonNull LocalDate businessDate, String eventType,
-			String status) {
+			String status, String params) {
 		if (eventType == null) {
 			eventType = "EOD";
 		}
@@ -59,6 +61,7 @@ public class DataEventServiceImpl implements DataEventService {
 		dataEvent.setLastModifiedTime(new java.util.Date());
 		dataEvent.setEventType(eventType);
 		dataEvent.setLastModifiedBy("SYSTEM");
+		dataEvent.setParams(params);
 
 		return this.dataEventRepository.save(dataEvent);
 	}

@@ -8,6 +8,7 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.cantor.cfsecured.datahub.pbtrade.model.IntraTaxlots;
 
@@ -40,4 +41,8 @@ public interface IntraTaxlotsRepository extends CrudRepository<IntraTaxlots, Int
 	void copyFctIntraDerivedPos(@Param("businessDate")Date businessDate);
 
 
+	@Transactional("activityTransactionManager")
+	@Modifying
+	@Query(nativeQuery=true, value="{CALL PrepareReprocessData(:businessDate, :acctNbr, :productId)}")
+	void prepareForReprocessing(@Param("businessDate")Date businessDate,@Param("acctNbr") String acctNbr, @Param("productId") String productId);
 }
