@@ -4,5 +4,5 @@ import java.sql.Date;
 
 public interface ReprocessorService {
 
-	public void prepareDataForReprocessing(Date businessDate, String acctNbr, String productId);
+	public void prepareDataForReprocessing(Date businessDate, String acctNbr, Long productId);
 }

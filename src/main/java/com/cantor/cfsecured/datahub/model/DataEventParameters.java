@@ -12,5 +12,5 @@ public class DataEventParameters {
 	private String accountNumber;
 	
 	@JsonProperty("productId")
-	private String productId;
+	private Long productId;
 }

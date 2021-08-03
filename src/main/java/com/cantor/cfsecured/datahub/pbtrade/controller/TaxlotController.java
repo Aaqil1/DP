@@ -185,9 +185,9 @@ public class TaxlotController {
 			parameters.setAccountNumber(ALL);
 		}
 		if(StringUtils.isNotBlank(productId)){
-			parameters.setProductId(productId);
+			parameters.setProductId(Long.valueOf(productId));
 		}else {
-			parameters.setProductId(ALL);
+			parameters.setProductId(Long.valueOf(0));
 		}
 		return parameters;
 	}

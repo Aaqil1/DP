@@ -14,7 +14,7 @@ public class ReprocessorServiceImpl implements ReprocessorService{
 	private IntraTaxlotsRepository taxlots;
 
 	@Override
-	public void prepareDataForReprocessing(Date businessDate, String acctNbr, String productId) {
+	public void prepareDataForReprocessing(Date businessDate, String acctNbr, Long productId) {
 		
 		taxlots.prepareForReprocessing(businessDate, acctNbr, productId);
 	}
