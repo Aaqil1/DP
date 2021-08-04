@@ -28,10 +28,10 @@ public final class SQLUtils {
 	public static final String CREATE_DATA_EVENTS_FOR_RANGE = " INSERT INTO CPS_ODS..DataEvent "
 			+ "	(templateId, fileName, businessDate, tmTotal, status, statusDescription, creationTime, "
 			+ "	 lastModifiedTime, lastModifiedBy, eventType, params) "
-			+ "	SELECT ?1, ?2, BusinessDate, 0, 'Ready', 'Reprocessing', GETDATE(), GETDATE(), "
-			+ "	 'SYSTEM', 'EOD', ?3 "
+			+ "	SELECT :templateId, :templateName, BusinessDate, 0, 'Ready', 'Reprocessing', GETDATE(), GETDATE(), "
+			+ "	 'SYSTEM', 'EOD', :params "
 			+ "	FROM (SELECT DISTINCT CAST(KnowDate AS DATE) AS BusinessDate "
-			+ "	 FROM CPS_RDS..BusinessDayDim WHERE knowdate BETWEEN ?4 and ?5) "
+			+ "	 FROM CPS_RDS..BusinessDayDim WHERE knowdate BETWEEN :fromDate and :toDate) "
 			+ "	 AS t ORDER BY BusinessDate ";
 	
 }
