@@ -25,4 +25,7 @@ public interface BuisnessDateRepository extends CrudRepository<BusinessDayDim, I
 			+ " WHERE ActiveInd ='Y') "
 			+ " ORDER BY CAST(KnowDate AS DATE) ")
 	List<Date> findAllBusinessDaysTillDate (Date fromDate);
+	
+	@Query(nativeQuery = true , value = "SELECT CAST( MAX (KnowDate) AS DATE)FROM CPS_RDS..BusinessDayDim WHERE ActiveInd ='N'")
+	Date findLastBusinessDate();
 }

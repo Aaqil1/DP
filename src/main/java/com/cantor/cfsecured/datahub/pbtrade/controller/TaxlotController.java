@@ -1,27 +1,20 @@
 package com.cantor.cfsecured.datahub.pbtrade.controller;
 
 import java.sql.Date;
-import java.util.List;
-import java.util.stream.IntStream;
 
 import javax.mail.MessagingException;
 
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.cantor.cfsecured.datahub.model.DataEventParameters;
 import com.cantor.cfsecured.datahub.pbtrade.model.EodTaxlotsRecon;
 import com.cantor.cfsecured.datahub.pbtrade.service.EmailNotificationService;
 import com.cantor.cfsecured.datahub.pbtrade.service.IntraTaxlotsService;
 import com.cantor.cfsecured.datahub.pbtrade.service.ReprocessorService;
 import com.cantor.cfsecured.datahub.service.DataEventService;
-import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -149,21 +142,14 @@ public class TaxlotController {
 	}
 	
 	@RequestMapping(value = "/trigger/reprocess", method = RequestMethod.GET)
-	public String triggerReprocessJob(@RequestParam("BusinessDate") Date businessDate,
+	public String triggerReprocessJob(@RequestParam("fromDate") Date fromDate,
+			@RequestParam("toDate") Date toDate,
 			@RequestParam("AcctNbr") String acctNbr, @RequestParam("ProductId") String productId) {
 
-		log.info("taxlots - reprocess DTD job for {}", businessDate);
+		log.info("taxlots - reprocess DTD job for {}", fromDate);
 		
-		DataEventParameters parameters = reprocessorService.createEventParameters(acctNbr, productId);
-		String json = reprocessorService.createJsonParameters(parameters);
-		reprocessorService.prepareDataForReprocessing(businessDate, parameters.getAccountNumber(), parameters.getProductId());
-		
-		List <Date> businessDays = reprocessorService.findAllBusinessDaysTillDate(businessDate);
-		
-		IntStream.range(0, businessDays.size()-1).forEach(index -> {
-			this.dataEventService.createDataEvent("YTD_JOB_ReProcess", businessDays.get(index).toLocalDate(),
-					"EOD",json);
-		});
+		reprocessorService.performReprocessing(fromDate, toDate, acctNbr, productId);	
+	
 		
 		return "SUCCESS";
 	}

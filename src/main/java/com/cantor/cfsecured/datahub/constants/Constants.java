@@ -21,4 +21,7 @@ public final class Constants {
 
 	public static final String GROUP = "Group";
 	
+	public static final String YTD_REPROCESS = "YTD_JOB_ReProcess";
+	public static final String EOD = "EOD";
+	
 }

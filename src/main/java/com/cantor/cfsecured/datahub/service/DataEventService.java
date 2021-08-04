@@ -25,4 +25,7 @@ public interface DataEventService {
 	void updateDataEvent(DataEvent event, String status, String message);
 
 	void createDataEventTasks(int eventId);
+	
+	void createDataEventForDateRange(@NonNull Integer templateId,@NonNull String templateName,
+			@NonNull LocalDate fromDate,@NonNull LocalDate toDate,String params);
 }

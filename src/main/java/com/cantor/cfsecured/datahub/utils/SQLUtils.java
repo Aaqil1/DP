@@ -24,4 +24,14 @@ public final class SQLUtils {
 	
 	public static final String GET_EVENT_DEPENDENCY_BY_DEPENDENTS = " select * from CPS_ODS..DataEventDependency "
 			+ " where dependentEventId =?1 order by eventId desc ";
+	
+	public static final String CREATE_DATA_EVENTS_FOR_RANGE = " INSERT INTO CPS_ODS..DataEvent "
+			+ "	(templateId, fileName, businessDate, tmTotal, status, statusDescription, creationTime, "
+			+ "	 lastModifiedTime, lastModifiedBy, eventType, params) "
+			+ "	SELECT ?1, ?2, BusinessDate, 0, 'Ready', 'Reprocessing', GETDATE(), GETDATE(), "
+			+ "	 'SYSTEM', 'EOD', ?3 "
+			+ "	FROM (SELECT DISTINCT CAST(KnowDate AS DATE) AS BusinessDate "
+			+ "	 FROM CPS_RDS..BusinessDayDim WHERE knowdate BETWEEN ?4 and ?5) "
+			+ "	 AS t ORDER BY BusinessDate ";
+	
 }

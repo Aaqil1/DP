@@ -97,4 +97,12 @@ public class DataEventServiceImpl implements DataEventService {
 
 	}
 
+	@Override
+	public void createDataEventForDateRange(Integer templateId,String templateName,
+			LocalDate fromDate, LocalDate toDate,String params) {
+		
+		 dataEventRepository.createDataEventForDateRange( templateId, templateName, 
+				 params, fromDate,  toDate);
+	}
+
 }

@@ -3,16 +3,13 @@ package com.cantor.cfsecured.datahub.pbtrade.service;
 import java.sql.Date;
 import java.util.List;
 
-import com.cantor.cfsecured.datahub.model.DataEventParameters;
-
 public interface ReprocessorService {
 
-	public void prepareDataForReprocessing(Date businessDate, String acctNbr,
-			Long productId);
+	
+	public void performReprocessing(Date fromDate,Date toDate, String acctNbr,
+			String productId);
 	
 	public List<Date> findAllBusinessDaysTillDate(Date businessDate);
 	
-	public String createJsonParameters(DataEventParameters parameters);
-	
-	public DataEventParameters createEventParameters(String acctNbr, String productId);
+	public void prepareDataForReprocessing(Date businessDate,Date toDate, String acctNbr, Long productId);
 }
