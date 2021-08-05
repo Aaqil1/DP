@@ -6,7 +6,7 @@ import java.util.List;
 public interface ReprocessorService {
 
 	
-	public void performReprocessing(Date fromDate,Date toDate, String acctNbr,
+	public boolean performReprocessing(Date fromDate,Date toDate, String acctNbr,
 			String productId);
 	
 	public List<Date> findAllBusinessDaysTillDate(Date businessDate);

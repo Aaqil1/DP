@@ -4,6 +4,7 @@ import java.sql.Date;
 
 import javax.mail.MessagingException;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -148,10 +149,17 @@ public class TaxlotController {
 
 		log.info("taxlots - reprocess DTD job for {}", fromDate);
 		
-		reprocessorService.performReprocessing(fromDate, toDate, acctNbr, productId);	
-	
+		boolean isSuccess = reprocessorService.performReprocessing(fromDate, toDate, acctNbr, productId);	
 		
-		return "SUCCESS";
+		String message = StringUtils.EMPTY;
+		
+		if(isSuccess) {
+			message = "SUCCESS";
+		}else {
+			message = "Cannot schedule reprocess for the given input ";
+		}
+		
+		return message;
 	}
 
 	

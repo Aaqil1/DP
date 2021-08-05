@@ -48,7 +48,9 @@ public class ReprocessorServiceImpl implements ReprocessorService{
 	private FctTradeActivityRepository fctActivityRepository;
 	
 	@Override
-	public void performReprocessing(Date businessDate,Date toDate, String acctNbr, String productId) {
+	public boolean performReprocessing(Date businessDate,Date toDate, String acctNbr, String productId) {
+		
+		boolean reprocessScheduled = Boolean.FALSE;
 		
 		String templateName = Constants.YTD_REPROCESS;
 		
@@ -63,34 +65,49 @@ public class ReprocessorServiceImpl implements ReprocessorService{
 		
 		if(!ALL.equals(parameters.getAccountNumber())) {
 		
-			boolean isStckAccount = isStckProcessingRequired(businessDate, toDate, parameters);
-			boolean isTradeAccount = isFCTProcessingRequired(businessDate, toDate, parameters);
-			
-			if (isTradeAccount) {
-				boolean isHFTAccount = isHFTAccountProcessRequired(parameters); 
-				
-				if (!isStckAccount && !isHFTAccount) {
-					templateName = Constants.YTD_REPROCESS_NO_HFT_STK;
-				} else if (isStckAccount && !isHFTAccount) {
-					templateName = Constants.YTD_JOB_REPROCESS_NO_HFT;
-				}else if (!isStckAccount && isHFTAccount) {
-					templateName = Constants.YTD_JOB_REPROCESS_NO_FCT_STK;
-				}else if ( isStckAccount && isHFTAccount) {
-					templateName = Constants.YTD_JOB_REPROCESS_NO_FCT;
-				}
-				
-			}else {
-				if (isStckAccount) {
-					templateName = Constants.YTD_JOB_REPROCESS_NO_FCT_HFT;
-				}
-			}
+			templateName = getTemplateBasedOnAccountActivity(businessDate, toDate,
+					templateName, parameters);
 		}
 		
-		DataTemplate dataTemplate = dataTemplateService.findDataTemplateByName(templateName);
+		if (templateName != null) {
+			DataTemplate dataTemplate = dataTemplateService.findDataTemplateByName(templateName);
 		
-		dataEventService.createDataEventForDateRange(dataTemplate.getTemplateId(),
+			dataEventService.createDataEventForDateRange(dataTemplate.getTemplateId(),
 				dataTemplate.getTemplateName(), businessDate.toLocalDate(), toDate.toLocalDate(), json);
+			
+			reprocessScheduled = Boolean.TRUE;
+		}
 		
+		return reprocessScheduled;
+	}
+
+
+	private String getTemplateBasedOnAccountActivity(Date businessDate, Date toDate, String templateName,
+			DataEventParameters parameters) {
+		boolean isStckAccount = isStckProcessingRequired(businessDate, toDate, parameters);
+		boolean isTradeAccount = isFCTProcessingRequired(businessDate, toDate, parameters);
+		
+		if (isTradeAccount) {
+			boolean isHFTAccount = isHFTAccountProcessRequired(parameters); 
+			
+			if (!isStckAccount && !isHFTAccount) {
+				templateName = Constants.YTD_REPROCESS_NO_HFT_STK;
+			} else if (isStckAccount && !isHFTAccount) {
+				templateName = Constants.YTD_JOB_REPROCESS_NO_HFT;
+			}else if (!isStckAccount && isHFTAccount) {
+				templateName = Constants.YTD_JOB_REPROCESS_NO_FCT_STK;
+			}else if ( isStckAccount && isHFTAccount) {
+				templateName = Constants.YTD_JOB_REPROCESS_NO_FCT;
+			}
+			
+		}else {
+			if (isStckAccount) {
+				templateName = Constants.YTD_JOB_REPROCESS_NO_FCT_HFT;
+			}else {
+				templateName = null;
+			}
+		}
+		return templateName;
 	}
 
 
