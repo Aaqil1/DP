@@ -8,10 +8,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.cantor.cfsecured.datahub.constants.Constants;
+import com.cantor.cfsecured.datahub.dao.AccountRepository;
 import com.cantor.cfsecured.datahub.dao.BuisnessDateRepository;
 import com.cantor.cfsecured.datahub.model.DataEventParameters;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
+import com.cantor.cfsecured.datahub.pbtrade.dao.FctTradeActivityRepository;
 import com.cantor.cfsecured.datahub.pbtrade.dao.IntraTaxlotsRepository;
+import com.cantor.cfsecured.datahub.pbtrade.dao.StockActivityRepository;
 import com.cantor.cfsecured.datahub.service.DataEventService;
 import com.cantor.cfsecured.datahub.service.DataTemplateService;
 import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
@@ -35,8 +38,19 @@ public class ReprocessorServiceImpl implements ReprocessorService{
 	@Autowired
 	private DataTemplateService dataTemplateService;
 	
+	@Autowired
+	private AccountRepository accountRepository;
+	
+	@Autowired
+	private StockActivityRepository stockActivityRepository;
+	
+	@Autowired
+	private FctTradeActivityRepository fctActivityRepository;
+	
 	@Override
 	public void performReprocessing(Date businessDate,Date toDate, String acctNbr, String productId) {
+		
+		String templateName = Constants.YTD_REPROCESS;
 		
 		DataEventParameters parameters = createEventParameters(acctNbr, productId);
 		String json = createJsonParameters(parameters);
@@ -44,13 +58,85 @@ public class ReprocessorServiceImpl implements ReprocessorService{
 		if(toDate == null ) {
 			toDate = dateRepository.findLastBusinessDate();
 		}
+		
 		prepareDataForReprocessing(businessDate,toDate, parameters.getAccountNumber(), parameters.getProductId());
 		
-		DataTemplate dataTemplate = dataTemplateService.findDataTemplateByName(Constants.YTD_REPROCESS);
+		if(!ALL.equals(parameters.getAccountNumber())) {
+		
+			boolean isStckAccount = isStckProcessingRequired(businessDate, toDate, parameters);
+			boolean isTradeAccount = isFCTProcessingRequired(businessDate, toDate, parameters);
+			
+			if (isTradeAccount) {
+				boolean isHFTAccount = isHFTAccountProcessRequired(parameters); 
+				
+				if (!isStckAccount && !isHFTAccount) {
+					templateName = Constants.YTD_REPROCESS_NO_HFT_STK;
+				} else if (isStckAccount && !isHFTAccount) {
+					templateName = Constants.YTD_JOB_REPROCESS_NO_HFT;
+				}else if (!isStckAccount && isHFTAccount) {
+					templateName = Constants.YTD_JOB_REPROCESS_NO_FCT_STK;
+				}else if ( isStckAccount && isHFTAccount) {
+					templateName = Constants.YTD_JOB_REPROCESS_NO_FCT;
+				}
+				
+			}else {
+				if (isStckAccount) {
+					templateName = Constants.YTD_JOB_REPROCESS_NO_FCT_HFT;
+				}
+			}
+		}
+		
+		DataTemplate dataTemplate = dataTemplateService.findDataTemplateByName(templateName);
 		
 		dataEventService.createDataEventForDateRange(dataTemplate.getTemplateId(),
 				dataTemplate.getTemplateName(), businessDate.toLocalDate(), toDate.toLocalDate(), json);
 		
+	}
+
+
+	private boolean isStckProcessingRequired(Date businessDate, Date toDate, DataEventParameters parameters) {
+		boolean isStckAccount = Boolean.TRUE;
+		int count = 0;
+		
+		if(parameters.getProductId() > 0) {
+			count = stockActivityRepository.isStockAvailableAccountProduct(parameters.getAccountNumber(), 
+							parameters.getProductId(), businessDate, toDate);
+		}else {
+			count = stockActivityRepository
+					.isStockAvailableAccount(parameters.getAccountNumber(), businessDate, toDate);
+		}
+		 if (count == 0) {
+			 isStckAccount = Boolean.FALSE;
+		 }
+		return isStckAccount;
+	}
+
+	
+	private boolean isFCTProcessingRequired(Date businessDate, Date toDate, DataEventParameters parameters) {
+		boolean isTradeAccount = Boolean.TRUE;
+		int count = 0;
+		
+		if(parameters.getProductId() > 0) {
+			count = fctActivityRepository.isFCTTradePresentForAccountProduct(parameters.getAccountNumber(), 
+							parameters.getProductId(), businessDate, toDate);
+		}else {
+			count = fctActivityRepository
+					.isFCTTradePresentForAccount(parameters.getAccountNumber(), businessDate, toDate);
+		}
+		 if (count == 0) {
+			 isTradeAccount = Boolean.FALSE;
+		 }
+		return isTradeAccount;
+	}
+
+
+	private boolean isHFTAccountProcessRequired(DataEventParameters parameters) {
+		boolean isHFTAccount = Boolean.TRUE;
+		char isHft = accountRepository.isHFTAccount(parameters.getAccountNumber());
+		  if(isHft == 'N') {
+			 isHFTAccount = Boolean.FALSE;
+		  }
+		return isHFTAccount;  
 	}	
 	
 	

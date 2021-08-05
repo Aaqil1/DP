@@ -1,5 +1,6 @@
 package com.cantor.cfsecured.datahub.pbtrade.dao;
 
+import java.sql.Date;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import com.cantor.cfsecured.datahub.pbtrade.model.FctTradeActivity;
 import com.cantor.cfsecured.datahub.pbtrade.model.FctTradeAndTradeActivity;
+import com.cantor.cfsecured.datahub.utils.SQLUtils;
 
 @Repository
 public interface FctTradeActivityRepository extends JpaRepository<FctTradeActivity, Long> {
@@ -26,4 +28,13 @@ public interface FctTradeActivityRepository extends JpaRepository<FctTradeActivi
 			+ " JOIN  [CPS_RDS].[dbo].[Product] prod ON (fctt.ProductDimID = prod.ProductID)"  
 			+ " where prod.AssetClassType = 'Listed Derivatives' and  fctta.ClientVisible='Y' and fctt.TradeDate = ?1")
 	List<Object[]> getTradeDetails(String tradeDate);
+	
+	
+	@Query(nativeQuery = true, value = SQLUtils.IS_FCT_TRADE_ACCOUNT)
+	int isFCTTradePresentForAccount(String accountNbr, Date fromDate, Date toDate);
+
+	@Query(nativeQuery = true, value = SQLUtils.IS_FCT_TRADE_ACCOUNT_PRODUCT)
+	int isFCTTradePresentForAccountProduct(String accountNbr,Long productId, Date fromDate, Date toDate);
+
+
 }
