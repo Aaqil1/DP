@@ -17,7 +17,8 @@ public class DatabaseDataEventScheduler {
 	@Autowired
 	private DataBaseReader dataBaseReader;
 
-	@Scheduled(cron="0/30 * * * * *")
+	//@Scheduled(cron="0/30 * * * * *")
+	@Scheduled(fixedDelay = 15000)
 	public void processReadyDatabaseDataEvents() {
 		this.dataEventRepository.getDBDataEventsInReady().forEach(dataEvent -> process(dataEvent.getEventId()));
 	}
