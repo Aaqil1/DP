@@ -40,4 +40,8 @@ public interface IntraTaxlotsRepository extends CrudRepository<IntraTaxlots, Int
 	void copyFctIntraDerivedPos(@Param("businessDate")Date businessDate);
 
 
+	@Transactional("activityTransactionManager")
+	@Modifying
+	@Query(nativeQuery=true, value="{CALL PrepareReprocessData(:fromDate, :toDate, :acctNbr, :productId)}")
+	void prepareForReprocessing(@Param("fromDate")Date fromDate,@Param("toDate")Date toDate, @Param("acctNbr") String acctNbr, @Param("productId") Long productId);
 }

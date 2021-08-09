@@ -24,4 +24,30 @@ public final class SQLUtils {
 	
 	public static final String GET_EVENT_DEPENDENCY_BY_DEPENDENTS = " select * from CPS_ODS..DataEventDependency "
 			+ " where dependentEventId =?1 order by eventId desc ";
+	
+	public static final String CREATE_DATA_EVENTS_FOR_RANGE = " INSERT INTO CPS_ODS..DataEvent "
+			+ "	(templateId, fileName, businessDate, tmTotal, status, statusDescription, creationTime, "
+			+ "	 lastModifiedTime, lastModifiedBy, eventType, params) "
+			+ "	SELECT :templateId, :templateName, BusinessDate, 0, 'Ready', 'Reprocessing', GETDATE(), GETDATE(), "
+			+ "	 'SYSTEM', 'EOD', :params "
+			+ "	FROM (SELECT DISTINCT CAST(KnowDate AS DATE) AS BusinessDate "
+			+ "	 FROM CPS_RDS..BusinessDayDim WHERE knowdate BETWEEN :fromDate and :toDate) "
+			+ "	 AS t ORDER BY BusinessDate ";
+	
+	public static final String IS_HFT_ACCOUNT = " select isHft from CPS_RDS..Account where AcctNbr=?1 ";
+
+	public static final String IS_STOCK_AVAILABLE_ACCOUNT = " select count(1) from CPS_DW..FCT_STK_ACTIVITY where AcctNbr=?1 "
+			+ " and entrydate between ?2 and ?3 ";
+
+	public static final String IS_STOCK_AVAILABLE_ACCOUNT_PRODUCT = " select count(1) from CPS_DW..FCT_STK_ACTIVITY where AcctNbr=?1 "
+			+ "  and ProductDimID =?2 and entrydate between ?3 and ?4 ";
+	
+	public static final String IS_FCT_TRADE_ACCOUNT = " select COUNT(1) from CPS_DW..FCT_TRADE_ACTIVITY with (nolock) where AcctNbr=?1 "
+			+ " and entrydate between ?2 and ?3 and TradeTypeCode in ('B','S','C','T')";
+	
+	public static final String IS_FCT_TRADE_ACCOUNT_PRODUCT = "select COUNT(1) from CPS_DW..FCT_TRADE_ACTIVITY with (nolock) where AcctNbr=?1 "
+			+ " and ProductDimID =?2 "
+			+ " and entrydate between ?3 and ?4 "
+			+ " and TradeTypeCode in ('B','S','C','T') ";
+
 }

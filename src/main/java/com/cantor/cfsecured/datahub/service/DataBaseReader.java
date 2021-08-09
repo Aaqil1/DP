@@ -90,18 +90,16 @@ public class DataBaseReader extends IDataReader {
 				ResultSet rs = null;
 				switch (cslDataSource.getSourceType()) {
 				case "sproc":
-					String finalSql = this.replaceBusinessDate(cslDataSource.getRunCommand(), dataEvent.getBusinessDate());
+					String finalSql = this.replaceParams(cslDataSource.getRunCommand(), dataEvent.getBusinessDate(), dataEvent.getParams());
 					log.info("executing sql query {}", finalSql);
 					CallableStatement callableStatement = conn.prepareCall(finalSql);
-					// TODO set parameters
 					rs = callableStatement.executeQuery();
 					break;
 				case "sql":
 					String sqlQuery = new String(Files.readAllBytes(Paths.get(cslDataSource.getRunCommand())));
-					sqlQuery = this.replaceBusinessDate(sqlQuery, dataEvent.getBusinessDate());
+					sqlQuery = this.replaceParams(sqlQuery, dataEvent.getBusinessDate(), dataEvent.getParams());
 					log.info("executing sql query {}", sqlQuery);
 					PreparedStatement preparedStatement = conn.prepareStatement(sqlQuery);
-					// TODO set parameters
 					rs = preparedStatement.executeQuery();
 					break;
 				default:
@@ -160,17 +158,51 @@ public class DataBaseReader extends IDataReader {
 		}
 	}
 	
-	private String replaceBusinessDate(String sql, java.sql.Date businessDate) {
+	private String replaceParams(String sql, java.sql.Date businessDate, String params) {
+		log.info("replacing params - business date {} and {}", businessDate, params);
 		if (sql != null && businessDate != null) {
-			try {
+			if (params == null || params.trim().length() == 0) {
+				// no params specified
+				// replace only business date
 				String busDate = DATE_FORMAT.format(businessDate);
 				return sql.replaceAll("'<BusinessDate>'", "'" + busDate + "'")
 						.replaceAll("<BusinessDate>", "'" + busDate + "'");
-			} catch (Throwable th) {
-				// ignore
+			} else {
+				// params are specified, replace those
+				JSONObject json = new JSONObject(params);
+				if (!json.has("BusinessDate")) {
+					// params does not have BusinessDate, use the provided one
+					// add business date
+					json.put("BusinessDate", DATE_FORMAT.format(businessDate));
+				}
+				for (String key : json.keySet()) {
+					Object value = json.get(key);
+					boolean needsSingleQuotes = needsSingleQuotes(value);
+					String strVal = String.valueOf(value);
+					if (strVal.length() > 0) {
+						if (needsSingleQuotes) {
+							strVal = "'" + strVal + "'";
+						}
+						log.info("replacing param {} with {}", key, strVal);
+						if (needsSingleQuotes) {
+							sql = sql.replaceAll("'<" + key + ">'", strVal)
+									.replaceAll("<" + key + ">", strVal);
+						} else {
+							sql = sql.replaceAll("<" + key + ">", strVal);
+						}
+					}
+				}
 			}
 		}
 		return sql;
+	}
+	
+	private boolean needsSingleQuotes(Object obj) {
+		if (obj == null || obj instanceof Number) {
+			return false;
+		} else {
+			return true;
+		}
 	}
 
 	private void publishMessage(JSONObject json, DataEvent dataEvent, DataTemplate dataTemplate) {

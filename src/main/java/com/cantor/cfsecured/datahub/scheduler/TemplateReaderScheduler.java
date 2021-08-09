@@ -24,7 +24,7 @@ public class TemplateReaderScheduler {
 	@Autowired
 	private CustomFileWatcher customFileWatcher;
 	
-	@Scheduled(cron="0/30 * * * * *")
+	@Scheduled(cron="0/59 * * * * *")
 	//@Scheduled(cron="0 0/55 * * * *")
 	public void getDataTemplateMap() {
 		log.info("Entering TemplateReaderScheduler {}", System.currentTimeMillis());
@@ -50,6 +50,7 @@ public class TemplateReaderScheduler {
 				messageTempSet.add(dataTemplate.getSourcePath());
 			}
 		}
+	
 		log.info("size of source path list {}",fileWatchDir);
 		Iterator<String> watchItr = fileWatchDir.iterator();
 		while(watchItr.hasNext()) {

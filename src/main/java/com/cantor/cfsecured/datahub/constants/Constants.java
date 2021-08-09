@@ -21,4 +21,13 @@ public final class Constants {
 
 	public static final String GROUP = "Group";
 	
+	public static final String YTD_REPROCESS = "YTD_JOB_ReProcess";
+	public static final String YTD_REPROCESS_NO_HFT_STK = "YTD_JOB_ReProcess_NO_HFT_STK";
+	public static final String YTD_JOB_REPROCESS_NO_FCT_HFT = "YTD_JOB_ReProcess_NO_FCT_HFT";
+	public static final String YTD_JOB_REPROCESS_NO_FCT_STK = "YTD_JOB_ReProcess_NO_FCT_STK";
+	public static final String YTD_JOB_REPROCESS_NO_HFT = "YTD_JOB_ReProcess_NO_HFT";
+	public static final String YTD_JOB_REPROCESS_NO_FCT = "YTD_JOB_ReProcess_NO_FCT";
+	
+	public static final String EOD = "EOD";
+	
 }

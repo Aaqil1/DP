@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
+import com.cantor.cfsecured.datahub.constants.Constants;
 import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
 import com.cantor.cfsecured.datahub.dao.DataEventTaskRepository;
 import com.cantor.cfsecured.datahub.dao.DataTemplateRepository;
@@ -61,8 +62,11 @@ public class RerunJobServiceImpl implements RerunJobService {
 			dataEventTask.setStatusDescription("Re-Publishing the existing Recrod");
 			dataEventTask.setLastModifiedTime(new Date(System.currentTimeMillis()));
 			dataEventTaskRepository.save(dataEventTask);
-			String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
-			kafkaPublisherService.sendMsgToKafka(dataTemplate.getDistributionInfo(), updatedJson);
+			
+			if(!Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())) {
+				String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
+				kafkaPublisherService.sendMsgToKafka(dataTemplate.getDistributionInfo(), updatedJson);
+			}
 			
 		} else {
 			log.info("No DataTemplate found for given templateId {}", templateId );

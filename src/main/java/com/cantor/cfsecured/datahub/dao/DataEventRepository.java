@@ -1,13 +1,17 @@
 package com.cantor.cfsecured.datahub.dao;
 
+import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.query.Procedure;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.cantor.cfsecured.datahub.model.DataEvent;
+import com.cantor.cfsecured.datahub.utils.SQLUtils;
 
 public interface DataEventRepository extends CrudRepository<DataEvent, Integer> {
 
@@ -27,4 +31,10 @@ public interface DataEventRepository extends CrudRepository<DataEvent, Integer> 
 	
 	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent where dataEvent.status = ?1 order by eventid desc ")
 	List<DataEvent> getCslDataPendingEventsByStatus(String status);
+	
+	@Transactional("transactionManager")
+	@Modifying
+	@Query(nativeQuery=true, value= SQLUtils.CREATE_DATA_EVENTS_FOR_RANGE)
+	void createDataEventForDateRange(@Param("templateId")Integer templateId,@Param("templateName")String templateName, 
+			@Param("params")String params,@Param("fromDate")LocalDate fromDate,@Param("toDate") LocalDate toDate);
 }

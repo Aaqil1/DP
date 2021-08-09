@@ -14,10 +14,13 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -26,6 +29,7 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import com.cantor.cfsecured.datahub.constants.Constants;
 import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
 import com.cantor.cfsecured.datahub.dao.DataEventRepository;
 import com.cantor.cfsecured.datahub.dao.DataEventTaskRepository;
@@ -109,14 +113,11 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	public void readFile(File latestFile, DataTemplate dataTemplate) {
 
 		log.info("Entering method readFile");
-
+		
 		final CSVParser parser;
-
+		
 		boolean isEtfFile = latestFile.getName().contains("ETF");
-
 		Iterable<ETFClassification> etfClassifications = etfSecuritiesService.getAllEtfSecurities();
-		Iterator<ETFClassification> etfClassIter = etfClassifications.iterator();
-
 		if (!isEtfFile) {
 
 			parser = new CSVParserBuilder()
@@ -144,6 +145,9 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		setBusinessDateAndEventType(dataEvent, latestFile.getName(), dataTemplate.getSourceName(), dataTemplate.getFrequencyOverride());
 		
 		DataEvent persistedObj = save(dataEvent);
+		
+		List<DataEventTask> dataEventTaskList = new ArrayList<DataEventTask>();
+		
 		String status = null;
 		String statusDescription = null;
 		boolean fileReadingSuccessful = false;
@@ -206,63 +210,26 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 					counter++;
 				}*/
 				
-				while ((nextLine = csvReader.readNext()) != null) {
-					// nextLine[] is an array of values from the line
-					counter++;
-					if (counter == 1) {
-						continue;
-					}
-
-					boolean isValidRecord;
-
-					if (!isEtfFile) {
-
-						isValidRecord = isValidRecord(templateFields, nextLine);
-
-					} else {
-
-						isValidRecord = isValidEtfLine(nextLine, etfClassifications);// true;
-					}
-					// get the required JSON String.
-
-					String jsonMsg;
-
-					if (isEtfFile) {
-						if (isValidEtfLine(nextLine, etfClassifications)) {
-							jsonMsg = getTheJSONStringETF(dataTemplate.getTemplateId(), templateFields, nextLine);
-						} else {
-							continue;
-						}
-					} else {
-
-						jsonMsg = getTheJSONString(dataTemplate.getTemplateId(), templateFields, nextLine);
-
-					}
-
-					if (isValidRecord) {
-						log.info("Valid record found as required fields are Present ");
-						// code to populated the record with status=Processed
-						status = DataPublisherConstants.DB_STATUS_PUBLISHED;
-						statusDescription = "Valid record found as required fields are Present";
-
-					} else {
-						// This block is to cover the Invalid record found scenario.
-						log.info("Invalid record found as required fields are missing ");
-
-						// code to populated the record with status=Failed
-						status = DataPublisherConstants.DB_STATUS_FAILED;
-						statusDescription = "Invalid record found as required fields are missing ";
-					}
-
-					DataEventTask dataEventTask = populateTemplateEventTask(persistedObj.getEventId(), jsonMsg, status,
-							statusDescription);
-
-					if (isValidRecord) {
-						String updatedJson = getUpdatedJson(dataEventTask, jsonMsg);
-						kafkaPublisherService.sendMsgToKafka(dataTemplate.getDistributionInfo(), updatedJson);
-					}
-
+				if(isEtfFile) {
+					counter = readETFFile(dataTemplate, etfClassifications, csvReader, persistedObj,
+						dataEventTaskList,  templateFields);  ///end while
+				}else {
+					counter = readNonETFFile( dataTemplate, csvReader, persistedObj,
+							 dataEventTaskList,  templateFields);
 				}
+				
+				Iterable<DataEventTask> dataEventTaskListInserted =  dataEventTaskRepository.saveAll(dataEventTaskList);
+				log.info(" Publishing the file content to  KAFKA after file reading for {} ",(System.currentTimeMillis()- startTime));
+				
+				if( !Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())) {
+					
+					StreamSupport.stream(dataEventTaskListInserted.spliterator(), Boolean.FALSE)
+						.filter(task-> DataPublisherConstants.DB_STATUS_PUBLISHED.equals(task.getStatus()))
+						.forEach(dataEventTask ->{
+							String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
+							kafkaPublisherService.sendMsgToKafka(dataTemplate.getDistributionInfo(), updatedJson);
+						});
+				}		
 
 				dataEvent.setStatusDescription(
 						"File reading is Completed for fileName " + latestFile.getName() + " and TemplatedId "
@@ -272,6 +239,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
 				dataEvent.setTimeTotal(endTime - startTime);
 				save(dataEvent);
+				
 				fileReadingSuccessful = true;
 
 			} else {
@@ -329,6 +297,101 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 
 		log.info("Exiting method readFile");
 
+	}
+
+	
+	private Integer readETFFile(DataTemplate dataTemplate, 
+			Iterable<ETFClassification> etfClassifications, CSVReader csvReader, DataEvent persistedObj,
+			List<DataEventTask> dataEventTaskList, 
+			List<TemplateFields> templateFields) throws IOException {
+		String[] nextLine;
+		Integer counter = 0;
+		String status = null;
+		String statusDescription = null;
+		
+		while ((nextLine = csvReader.readNext()) != null) {
+			// nextLine[] is an array of values from the line
+			counter++;
+			if (counter == 1) {
+				continue;
+			}
+
+			boolean isValidRecord = isValidEtfLine(nextLine, etfClassifications);// true;
+
+			String jsonMsg;
+			
+			if (isValidRecord) {
+				jsonMsg = getTheJSONStringETF(dataTemplate.getTemplateId(), templateFields, nextLine);
+					
+			} else {
+				continue;
+			}
+		
+			if (isValidRecord) {
+				log.info("Valid record found as required fields are Present ");
+				// code to populated the record with status=Processed
+				status = DataPublisherConstants.DB_STATUS_PUBLISHED;
+				statusDescription = "Valid record found as required fields are Present";
+
+			} else {
+				// This block is to cover the Invalid record found scenario.
+				log.info("Invalid record found as required fields are missing ");
+
+				// code to populated the record with status=Failed
+				status = DataPublisherConstants.DB_STATUS_FAILED;
+				statusDescription = "Invalid record found as required fields are missing ";
+			}
+
+			DataEventTask dataEventTask = createDataEventTask(persistedObj.getEventId(), jsonMsg, status,
+					statusDescription);
+			dataEventTaskList.add(dataEventTask);
+			
+		}
+		return counter;
+	}
+
+	private Integer readNonETFFile(DataTemplate dataTemplate,
+			 CSVReader csvReader, DataEvent persistedObj,
+			List<DataEventTask> dataEventTaskList, 
+			List<TemplateFields> templateFields) throws IOException {
+		
+		String[] nextLine;
+		Integer counter = 0;
+		String status = null;
+		String statusDescription = null;
+		
+		while ((nextLine = csvReader.readNext()) != null) {
+			// nextLine[] is an array of values from the line
+			counter++;
+			if (counter == 1) {
+				continue;
+			}
+
+			boolean isValidRecord = isValidRecord(templateFields, nextLine);
+
+			String jsonMsg = getTheJSONString(dataTemplate.getTemplateId(), templateFields, nextLine);
+			
+			if (isValidRecord) {
+				log.info("Valid record found as required fields are Present ");
+				// code to populated the record with status=Processed
+				status = DataPublisherConstants.DB_STATUS_PUBLISHED;
+				statusDescription = "Valid record found as required fields are Present";
+
+			} else {
+				// This block is to cover the Invalid record found scenario.
+				log.info("Invalid record found as required fields are missing ");
+
+				// code to populated the record with status=Failed
+				status = DataPublisherConstants.DB_STATUS_FAILED;
+				statusDescription = "Invalid record found as required fields are missing ";
+			}
+
+			DataEventTask dataEventTask = createDataEventTask(persistedObj.getEventId(), jsonMsg, status,
+							statusDescription);
+			dataEventTaskList.add(dataEventTask);
+			
+		}
+		return counter;
 	}
 
 	private String getEventType(File latestFile) {
@@ -555,6 +618,14 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	public DataEventTask populateTemplateEventTask(Integer eventId, String jsonMsg, String status,
 			String statusDescription) {
 		log.info("Entering the method populateTemplateEventTask ");
+		DataEventTask dataEventTask = createDataEventTask(eventId, jsonMsg, status, statusDescription);
+		dataEventTaskRepository.save(dataEventTask);
+		log.info("Exiting the method populateTemplateEventTask ");
+		return dataEventTask;
+	}
+
+	private DataEventTask createDataEventTask(Integer eventId, String jsonMsg, String status,
+			String statusDescription) {
 		DataEventTask dataEventTask = new DataEventTask();
 		dataEventTask.setEventId(eventId);
 		dataEventTask.setJsonMsg(jsonMsg);
@@ -563,8 +634,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		dataEventTask.setCreationTime(new Date(System.currentTimeMillis()));
 		dataEventTask.setLastModifiedTime(new Date(System.currentTimeMillis()));
 		dataEventTask.setLastModifiedBy("SYSTEM");
-		dataEventTaskRepository.save(dataEventTask);
-		log.info("Exiting the method populateTemplateEventTask ");
 		return dataEventTask;
 	}
 
@@ -611,7 +680,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			ex.printStackTrace();
 		}
 
-		log.info("JSON to Publish  -> {}", obj.toString());
+		//log.info("JSON to Publish  -> {}", obj.toString());
 		log.info("Exiting method getUpdatedJson ");
 		return obj.toString();
 	}
