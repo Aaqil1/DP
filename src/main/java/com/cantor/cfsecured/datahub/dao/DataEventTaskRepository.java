@@ -22,4 +22,9 @@ public interface DataEventTaskRepository extends CrudRepository<DataEventTask, I
 	
 	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEventTask where eventid = ?1")
 	List<DataEventTask> findByEventId(Integer eventId);
+	
+	
+	@Query(nativeQuery=true, value =" UPDATE DataEventTask SET status= ?1 , statusDescription = ?2 "
+			+ " WHERE status= ?3 and taskId > ?4 ")
+	void  updateDataEventTask (String newStatus, String statusMessage, Integer taskId, String currentStatuss);
 }

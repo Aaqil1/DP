@@ -4,6 +4,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
+import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,12 +43,17 @@ public class RerunJobServiceImpl implements RerunJobService {
 		
 		List<DataEventTask> readyRecords = dataEventTaskService.getAllReadyJobs();
 		log.info("Number of records found for Reprocessing are "+readyRecords.size());
-		readyRecords.stream().forEach(dataEventTask -> {publishMessage(dataEventTask);});	
+		
+		if(readyRecords.size() > 0) {
+			Producer<String, String> producer = kafkaPublisherService.initialize();
+			readyRecords.stream().forEach(dataEventTask -> {publishMessage(producer,dataEventTask);});	
+			kafkaPublisherService.closeProducer(producer);
+		}
 		
 		log.info("Exiting the method processAllReadyRecords ");
 	}
 	
-	private void publishMessage(DataEventTask dataEventTask) {
+	private void publishMessage(Producer<String, String> producer,DataEventTask dataEventTask) {
 		JSONObject obj = new JSONObject(dataEventTask.getJsonMsg());
 		String templateId = (String)obj.get(DataPublisherConstants.JSON_TEMPLATE_ID);
 		log.info("TemplateId for re-run record is {}", templateId);
@@ -65,7 +71,7 @@ public class RerunJobServiceImpl implements RerunJobService {
 			
 			if(!Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())) {
 				String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
-				kafkaPublisherService.sendMsgToKafka(dataTemplate.getDistributionInfo(), updatedJson);
+				kafkaPublisherService.sendMsgToKafka(producer,dataTemplate.getDistributionInfo(), updatedJson);
 			}
 			
 		} else {

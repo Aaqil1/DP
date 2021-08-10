@@ -13,6 +13,7 @@ import java.util.Date;
 
 import javax.sql.DataSource;
 
+import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
@@ -107,10 +108,12 @@ public class DataBaseReader extends IDataReader {
 							"Unknown sourceType [" + cslDataSource.getSourceType() + "]. Must be sproc or sql.");
 				}
 
-				ResultSetMetaData rsmd = rs.getMetaData();
+				ResultSetMetaData rsmd = rs.getMetaData(); 
 				int totalColumns = rsmd.getColumnCount();
 
 				// create json from each row and publish to Kafka
+				Producer<String, String> producer = kafkaPublisherService.initialize(); 
+				boolean isRecordsPresent = Boolean.FALSE;
 				while (rs.next()) {
 					JSONObject json = new JSONObject();
 					for (int i = 1; i <= totalColumns; i++) {
@@ -120,9 +123,17 @@ public class DataBaseReader extends IDataReader {
 					json.put(DataPublisherConstants.JSON_EVENT_ID, String.valueOf(dataEventId));
 					json.put(DataPublisherConstants.JSON_TEMPLATE_ID, String.valueOf(dataTemplateId));
 					json.put(DataPublisherConstants.JSON_BUSINESS_DATE, dataEvent.getBusinessDate());
-					publishMessage(json, dataEvent, dataTemplate);
+					publishMessage(producer, json, dataEvent, dataTemplate);
 					totalTasks ++;
+					isRecordsPresent = Boolean.TRUE;
 				}
+				if(isRecordsPresent) {
+					kafkaPublisherService.flushData(producer);
+					log.info("Flush all data on the topic ");
+					
+				}
+				kafkaPublisherService.closeProducer(producer);
+				
 			}
 
 			if (totalTasks > 0) {
@@ -205,13 +216,13 @@ public class DataBaseReader extends IDataReader {
 		}
 	}
 
-	private void publishMessage(JSONObject json, DataEvent dataEvent, DataTemplate dataTemplate) {
+	private void publishMessage(Producer<String, String> producer, JSONObject json, DataEvent dataEvent, DataTemplate dataTemplate) {
 		DataEventTask dataEventTask = this.fileProcessingService.populateTemplateEventTask(dataEvent.getEventId(),
 				json.toString(), DataPublisherConstants.DB_STATUS_PUBLISHED, "Publishing DB record");
 		// set task id before publishing
 		json.put(DataPublisherConstants.JSON_TASK_ID, String.valueOf(dataEventTask.getTaskId()));
 		// publish to kafka
-		this.kafkaPublisherService.sendMsgToKafka(dataTemplate.getDistributionInfo(), json.toString());
+		this.kafkaPublisherService.sendMsgToKafka(producer, dataTemplate.getDistributionInfo(), json.toString());
 	}
 
 	private DataSource createDataSource(CSLDataServer cslDataServer) {
