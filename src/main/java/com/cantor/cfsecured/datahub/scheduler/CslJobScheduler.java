@@ -145,7 +145,7 @@ public class CslJobScheduler {
 		}
 	}
 
-	@Scheduled(fixedDelay = 1000)
+	@Scheduled(fixedDelay = 10000)
 	public void getCslPendingEvents() {
 
 		log.info("Start processing csljobs  - Pending");

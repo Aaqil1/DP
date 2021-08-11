@@ -25,7 +25,7 @@ public class CslTaskProcessor {
 	@Autowired
 	private DataEventTaskDependencyRepository taskDependencyRepository;
 
-	@Scheduled(fixedDelay = 1000)
+	@Scheduled(fixedDelay = 15000)
 	public void performDataEventTasksForEvent() {
 		try {
 			List<DataEventTask> dataEventTasks = dataEventTaskRepository
