@@ -105,7 +105,9 @@ public class CslJobScheduler {
 			}
 
 			log.info(" Updated the event status based on dependent");
-		} 
+
+		}
+
 	}
 
 	private void updateCslEventUnderProcessing(DataEvent event, List<DataEventTaskDef> cslEvents,
@@ -180,7 +182,6 @@ public class CslJobScheduler {
 				if (dependentEvent != null) {
 					if (DataPublisherConstants.DB_STATUS_COMPLETED.equals(dependentEvent.getStatus())) {
 						updatePendingEvent(event, cslTasksByEvent);
-	
 					}
 				}
 			}

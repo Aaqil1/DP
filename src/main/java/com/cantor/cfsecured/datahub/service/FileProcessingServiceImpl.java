@@ -483,8 +483,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 					continue;
 				}
 
-				log.info("header {}  and value {}", templateFieldFields.get(counter).getFieldname(), dataString);
-
 				obj.put(templateFieldFields.get(counter).getFieldname(), dataString);
 
 				counter++;
@@ -493,6 +491,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			log.error("Exception while generationg JSON String ");
 			e.printStackTrace();
 		}
+
+		log.info("JSON to update in DB -> {}", obj.toString());
 
 		return obj.toString();
 	}
@@ -666,7 +666,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	}
 
 	private String getUpdatedJson(DataEventTask dataEventTask, String jsonMsg) {
-		log.info("Entering method getUpdatedJson ");
+	
 		JSONObject obj = new JSONObject(jsonMsg);
 		try {
 			obj.put(DataPublisherConstants.JSON_EVENT_ID, String.valueOf(dataEventTask.getEventId()));
@@ -677,7 +677,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		}
 
 		//log.info("JSON to Publish  -> {}", obj.toString());
-		log.info("Exiting method getUpdatedJson ");
+		
 		return obj.toString();
 	}
 	
@@ -732,7 +732,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 
 	private String getTheJSONStringETF(Integer templateId, List<TemplateFields> templateFieldFields,
 			String[] nextLine) {
-		log.info("Entering method getTheJSONString ");
 
 		JSONObject obj = new JSONObject();
 		try {
@@ -752,8 +751,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 						continue;
 					}
 
-					log.info("header {}  and value {}", templateFieldFields.get(counter).getFieldname(), dataString);
-
+				
 					obj.put(templateFieldFields.get(counter).getFieldname(), dataString);
 
 					obj.put(templateFieldFields.get(0).getFieldname(), dataString.substring(2, 11));
@@ -780,7 +778,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 
 		log.info("JSON to update in DB -> {}", obj.toString());
 
-		log.info("Exiting method getTheJSONString ");
 		return obj.toString();
 	}
 

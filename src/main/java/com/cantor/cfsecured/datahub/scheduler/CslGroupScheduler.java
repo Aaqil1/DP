@@ -68,12 +68,13 @@ public class CslGroupScheduler {
 	}
 
 	private void processGroupJob(DataEvent event, List<DataEventTaskDef> cslEvents) {
-
+		
 		try {
+
 			IntStream.range(0, cslEvents.size()).forEach(index -> {
 	
 				DataEventTaskDef definition = cslEvents.get(index);
-				
+		
 				DataTemplate dataTemplate = dataTemplateRepository.findById(definition.getEventTemplateId())
 						.orElseThrow(() -> new RuntimeException("DataTemplate not found with id " + event.getTemplateId()));
 	
@@ -113,6 +114,8 @@ public class CslGroupScheduler {
 		} catch (Exception e) {
 			dataEventService.updateDataEvent(event, DataPublisherConstants.DB_STATUS_FAILED,
 					Constants.TASK_CREATION_ERROR);
+			
+			e.printStackTrace();
 		}
 
 	}

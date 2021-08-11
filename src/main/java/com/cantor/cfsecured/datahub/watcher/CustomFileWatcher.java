@@ -7,10 +7,8 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -20,10 +18,11 @@ import java.util.stream.StreamSupport;
 
 import org.apache.commons.io.comparator.LastModifiedFileComparator;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Scope;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 
+import com.cantor.cfsecured.datahub.AsyncExecutionConfig;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
 import com.cantor.cfsecured.datahub.scheduler.FileReaderScheduler;
 import com.cantor.cfsecured.datahub.service.DataReaderRuleFactory;
@@ -34,7 +33,6 @@ import com.cantor.cfsecured.datahub.service.IDataReader;
 import lombok.extern.slf4j.Slf4j;
 
 @Component
-@Scope("prototype")
 @Slf4j
 public class CustomFileWatcher {
 
@@ -52,7 +50,11 @@ public class CustomFileWatcher {
 	@Autowired
 	private DataReaderRuleFactory dataReaderRuleFactory;
 	
+	@Autowired
+	private AsyncExecutionConfig asyncExecutionConfig;
+	
 	private Set<String> processingFilesSet = new HashSet<String>();
+	
 	
 	@Async
 	public void execute(String sourcePath) {
@@ -61,11 +63,10 @@ public class CustomFileWatcher {
 		Iterable<DataTemplate> dataTemplates = dataTemplateService.getTemplatesBySourcePath(sourcePath); 
 		List<String> validFiles = getValidTemplateSourceName(dataTemplates);
 		
-		log.info("CF Thread.activeCount()------------------------>"+Thread.activeCount());
-		
 		Path path = null;
 		Path dbSrcPath = null;
 		
+	
 		try {
 			dbSrcPath =  Paths.get(sourcePath);
 			path = Paths.get(dbSrcPath.toUri());
@@ -80,7 +81,7 @@ public class CustomFileWatcher {
 			});
 			
 			
-			if(files != null) {
+			if(files != null  && files.length > 0) {
 				log.info("size of files {}", files.length);
 				
 				Arrays.sort(files, LastModifiedFileComparator.LASTMODIFIED_COMPARATOR);
@@ -117,6 +118,11 @@ public class CustomFileWatcher {
 			}
 			log.info("Exiting execute Method of CustomFileWatcher ");
 			
+			if (asyncExecutionConfig.getAsyncExecutor() instanceof ThreadPoolTaskExecutor) {
+				ThreadPoolTaskExecutor executor = (ThreadPoolTaskExecutor) asyncExecutionConfig.getAsyncExecutor();
+				log.info(" CF Executor active count -----> {} ", executor.getActiveCount() + ":" + executor.getPoolSize());
+				
+			}
 		} catch(Exception ex) {
 			ex.printStackTrace();
 			log.error("Error occured while processing sourcePath = " + sourcePath, ex);
