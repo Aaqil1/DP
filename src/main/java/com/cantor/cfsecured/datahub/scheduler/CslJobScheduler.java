@@ -61,8 +61,6 @@ public class CslJobScheduler {
 
 	private void updateProcessingEvent(DataEvent event) {
 
-		log.info("Start updating csljobs  - Processing {} ", event.getEventId());
-
 		List<DataEventTaskDef> cslEvents = dataEventTaskDefRepository.findEventsByCslTemplate(event.getTemplateId());
 		List<DataEventTaskDef> cslTasksByEvent = cslEvents.stream()
 				.filter(csl -> csl.getEventTemplateId().equals(TASK_TEMPLATE)).collect(Collectors.toList());
@@ -107,9 +105,7 @@ public class CslJobScheduler {
 			}
 
 			log.info(" Updated the event status based on dependent");
-		} else {
-			log.info(" Could not update the event status based on dependent");
-		}
+		} 
 	}
 
 	private void updateCslEventUnderProcessing(DataEvent event, List<DataEventTaskDef> cslEvents,
@@ -167,27 +163,29 @@ public class CslJobScheduler {
 
 	private void processPendingStateEvent(DataEvent event) {
 
-		log.info("process Pending Event - {}", event.getEventId());
-
-		List<DataEventTaskDef> cslEvents = dataEventTaskDefRepository.findEventsByCslTemplate(event.getTemplateId());
-
-		List<DataEventTaskDef> cslTasksByEvent = cslEvents.stream()
-				.filter(csl -> csl.getEventTemplateId().equals(TASK_TEMPLATE)).collect(Collectors.toList());
-
-		DataEventDependency dependency = eventDependencyService.getDataEventDependency(event.getEventId());
-
-		if (dependency == null) {
-
-			updatePendingEvent(event, cslTasksByEvent);
-		} else {
-			DataEvent dependentEvent = dataEventService.findById(dependency.getDependentEventId());
-
-			if (dependentEvent != null) {
-				if (DataPublisherConstants.DB_STATUS_COMPLETED.equals(dependentEvent.getStatus())) {
-					updatePendingEvent(event, cslTasksByEvent);
-
+		try {
+			List<DataEventTaskDef> cslEvents = dataEventTaskDefRepository.findEventsByCslTemplate(event.getTemplateId());
+	
+			List<DataEventTaskDef> cslTasksByEvent = cslEvents.stream()
+					.filter(csl -> csl.getEventTemplateId().equals(TASK_TEMPLATE)).collect(Collectors.toList());
+	
+			DataEventDependency dependency = eventDependencyService.getDataEventDependency(event.getEventId());
+	
+			if (dependency == null) {
+	
+				updatePendingEvent(event, cslTasksByEvent);
+			} else {
+				DataEvent dependentEvent = dataEventService.findById(dependency.getDependentEventId());
+	
+				if (dependentEvent != null) {
+					if (DataPublisherConstants.DB_STATUS_COMPLETED.equals(dependentEvent.getStatus())) {
+						updatePendingEvent(event, cslTasksByEvent);
+	
+					}
 				}
 			}
+		}catch (Exception e) {
+			e.printStackTrace();
 		}
 	}
 

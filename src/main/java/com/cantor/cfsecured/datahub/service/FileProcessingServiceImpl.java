@@ -466,8 +466,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	}
 
 	private String getTheJSONString(Integer templateId, List<TemplateFields> templateFieldFields, String[] nextLine) {
-		log.info("Entering method getTheJSONString ");
-
+	
 		JSONObject obj = new JSONObject();
 		try {
 			// By default add the templateId, eventId and taskId in JSON to every message to
@@ -495,9 +494,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			e.printStackTrace();
 		}
 
-		log.info("JSON to update in DB -> {}", obj.toString());
-
-		log.info("Exiting method getTheJSONString ");
 		return obj.toString();
 	}
 

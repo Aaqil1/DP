@@ -61,7 +61,7 @@ public class CustomFileWatcher {
 		Iterable<DataTemplate> dataTemplates = dataTemplateService.getTemplatesBySourcePath(sourcePath); 
 		List<String> validFiles = getValidTemplateSourceName(dataTemplates);
 		
-		System.out.println("CF Thread.activeCount()------------------------>"+Thread.activeCount());
+		log.info("CF Thread.activeCount()------------------------>"+Thread.activeCount());
 		
 		Path path = null;
 		Path dbSrcPath = null;
