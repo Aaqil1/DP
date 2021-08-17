@@ -43,7 +43,7 @@ public class CslGroupScheduler {
 
 	public static final int TASK_TEMPLATE = 0;
 
-	@Scheduled(fixedDelay = 15000)
+	@Scheduled(fixedDelay = 5000)
 	public void getCslReadyEvents() {
 
 		List<DataEvent> dataEvents = dataEventService.getCslDataEventsByStatus(DataPublisherConstants.DB_STATUS_READY);

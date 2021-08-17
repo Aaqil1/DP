@@ -20,8 +20,8 @@ public class AsyncExecutionConfig implements AsyncConfigurer {
 	        final ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
 	        executor.setThreadNamePrefix("File Processing -");
 	        executor.setDaemon(false);
-	        executor.setCorePoolSize(100);
-	        executor.setMaxPoolSize(150);
+	        executor.setCorePoolSize(10);
+	        executor.setMaxPoolSize(100);
 	        executor.setQueueCapacity(500);
 	        executor.initialize();
 	        
