@@ -24,7 +24,6 @@ import org.springframework.stereotype.Component;
 
 import com.cantor.cfsecured.datahub.AsyncExecutionConfig;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
-import com.cantor.cfsecured.datahub.scheduler.FileReaderScheduler;
 import com.cantor.cfsecured.datahub.service.DataReaderRuleFactory;
 import com.cantor.cfsecured.datahub.service.DataTemplateService;
 import com.cantor.cfsecured.datahub.service.FileProcessingService;
@@ -85,31 +84,32 @@ public class CustomFileWatcher {
 				
 				Stream<File> stream = Stream.of(files);
 				stream.forEach(file -> {
-					DataTemplate dataTemplate = prepareFileProcessingData(dataTemplates, file.getName());
-					if(dataTemplate != null) {
-							log.info("file Name in INNER for loop {}", file.getName());
-							boolean isFileAlreadyProcessed = fileProcessingService.isFileAlreadyProcessed(dataTemplate.getTemplateId(), file.getName());
-							if(!isFileAlreadyProcessed && !processingFilesSet.contains(file.getName())) {
-								processingFilesSet.add(file.getName());
-								IDataReader dataReader = dataReaderRuleFactory.getDataProcessingClass(dataTemplate.getSourceType());
-								dataReader.processFile(dataTemplate, file);
-								
-							} else {
-								log.info("File Already processed {}",file.getName());
-								
-								boolean isFileProcessingCompleted = fileProcessingService.isFileProcessingCompleted(dataTemplate.getTemplateId(), file.getName());
-								if(isFileProcessingCompleted) {
-									if (file.exists()) {
-										fileProcessingService.moveFile(file, fileProcessingService.getDestinationDirPath(dataTemplate.getSourcePath(), FILE_ARCHIVE_FOLDER_NAME));
-										fileProcessingService.deleteFile(file);
+					if ( !processingFilesSet.contains(file.getName()) && checkIfFileCopied(file)) {
+						DataTemplate dataTemplate = prepareFileProcessingData(dataTemplates, file.getName());
+						if(dataTemplate != null) {
+								log.info("file Name in INNER for loop {}", file.getName());
+								boolean isFileAlreadyProcessed = fileProcessingService.isFileAlreadyProcessed(dataTemplate.getTemplateId(), file.getName());
+								if(!isFileAlreadyProcessed) {
+									processingFilesSet.add(file.getName());
+									IDataReader dataReader = dataReaderRuleFactory.getDataProcessingClass(dataTemplate.getSourceType());
+									dataReader.processFile(dataTemplate, file);
+									
+								} else {
+									log.info("File Already processed {}",file.getName());
+									
+									boolean isFileProcessingCompleted = fileProcessingService.isFileProcessingCompleted(dataTemplate.getTemplateId(), file.getName());
+									if(isFileProcessingCompleted) {
+										if (file.exists()) {
+											fileProcessingService.moveFile(file, fileProcessingService.getDestinationDirPath(dataTemplate.getSourcePath(), FILE_ARCHIVE_FOLDER_NAME));
+											fileProcessingService.deleteFile(file);
+										}
+										processingFilesSet.remove(file.getName());
 									}
-									processingFilesSet.remove(file.getName());
 								}
+							} else {
+								log.info("No Template found in DataBase for given file -> {}",file.getName());
 							}
-						} else {
-							log.info("No Template found in DataBase for given file -> {}",file.getName());
 						}
-
 				});
 				
 			} else {
