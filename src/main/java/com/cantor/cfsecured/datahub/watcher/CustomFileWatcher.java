@@ -42,9 +42,6 @@ public class CustomFileWatcher {
 	private DataTemplateService dataTemplateService;
 	
 	@Autowired
-	private FileReaderScheduler fileReaderScheduler;
-	
-	@Autowired
 	private FileProcessingService fileProcessingService;
 	
 	@Autowired
@@ -102,8 +99,10 @@ public class CustomFileWatcher {
 								
 								boolean isFileProcessingCompleted = fileProcessingService.isFileProcessingCompleted(dataTemplate.getTemplateId(), file.getName());
 								if(isFileProcessingCompleted) {
-									fileProcessingService.moveFile(file, fileProcessingService.getDestinationDirPath(dataTemplate.getSourcePath(), FILE_ARCHIVE_FOLDER_NAME));
-									fileProcessingService.deleteFile(file);
+									if (file.exists()) {
+										fileProcessingService.moveFile(file, fileProcessingService.getDestinationDirPath(dataTemplate.getSourcePath(), FILE_ARCHIVE_FOLDER_NAME));
+										fileProcessingService.deleteFile(file);
+									}
 									processingFilesSet.remove(file.getName());
 								}
 							}
