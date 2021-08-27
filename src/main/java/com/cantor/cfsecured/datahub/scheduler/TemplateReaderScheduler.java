@@ -29,8 +29,8 @@ public class TemplateReaderScheduler {
 	@Autowired
 	private AsyncExecutionConfig asyncExecutionConfig;
 	
-	@Scheduled(cron="0/30 * * * * *")
-	//@Scheduled(cron="0 0/55 * * * *")
+	//@Scheduled(cron="0/30 * * * * *")
+	@Scheduled(fixedDelay = 30000)
 	public void getDataTemplateMap() {
 		log.info("Entering TemplateReaderScheduler {}", System.currentTimeMillis());
 		
