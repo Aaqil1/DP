@@ -6,8 +6,10 @@ import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 
+import com.cantor.cfsecured.datahub.AsyncExecutionConfig;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
 import com.cantor.cfsecured.datahub.service.DataTemplateService;
 import com.cantor.cfsecured.datahub.watcher.CustomFileWatcher;
@@ -24,8 +26,11 @@ public class TemplateReaderScheduler {
 	@Autowired
 	private CustomFileWatcher customFileWatcher;
 	
-	@Scheduled(cron="0/59 * * * * *")
-	//@Scheduled(cron="0 0/55 * * * *")
+	@Autowired
+	private AsyncExecutionConfig asyncExecutionConfig;
+	
+	//@Scheduled(cron="0/30 * * * * *")
+	@Scheduled(fixedDelay = 30000)
 	public void getDataTemplateMap() {
 		log.info("Entering TemplateReaderScheduler {}", System.currentTimeMillis());
 		
@@ -58,6 +63,11 @@ public class TemplateReaderScheduler {
 			log.info("sourcePath {}" , sourcePath);
 			try {
 				customFileWatcher.execute(sourcePath);
+				
+				if (asyncExecutionConfig.getAsyncExecutor() instanceof ThreadPoolTaskExecutor) {
+					ThreadPoolTaskExecutor executor = (ThreadPoolTaskExecutor) asyncExecutionConfig.getAsyncExecutor();
+					log.info("TR Executor active count -----> {} ", executor.getActiveCount() + ":" + executor.getPoolSize());
+				}
 			} catch(Exception ex) {
 				log.error("Exception while starting the file watcher for sourcePath = " + sourcePath , ex);
 				ex.printStackTrace();

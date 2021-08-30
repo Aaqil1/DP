@@ -23,7 +23,7 @@ public class DatabaseDataEventScheduler {
 		this.dataEventRepository.getDBDataEventsInReady().forEach(dataEvent -> process(dataEvent.getEventId()));
 	}
 	
-	@Async
+	//@Async
 	private void process(Integer dataEventId) {
 		this.dataBaseReader.process(dataEventId);
 	}
