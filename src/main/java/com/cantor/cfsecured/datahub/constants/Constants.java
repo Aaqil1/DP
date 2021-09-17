@@ -30,4 +30,7 @@ public final class Constants {
 	
 	public static final String EOD = "EOD";
 	
+	public static final String FAILED = "Failed";
+	public static final String PUBLISHED = "Published";
+	
 }

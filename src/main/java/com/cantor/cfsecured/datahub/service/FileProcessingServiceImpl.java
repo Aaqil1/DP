@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
+import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +65,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	private static final String ATTRIBUTE_ETF_ASSETCLASSTYPE = "AssetClassType";
 
 	private static final String ETF_ASSETCLASSTYPE = "Equity";
+	
+	private Integer publishedTaskId ;
 
 	@Autowired
 	private TemplateFieldsRepository templateFieldsRepository;
@@ -79,6 +82,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 
 	@Autowired
 	private ETFSecuritiesService etfSecuritiesService;
+	
 
 	@Override
 	public File getLatestFile(String sharedFolderLocation, String fileName) throws URISyntaxException {
@@ -152,6 +156,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		String statusDescription = null;
 		boolean fileReadingSuccessful = false;
 		boolean errorReadingFile = false;
+		boolean publishingSuccessful = false;
+		
 		try {
 			csvReader = new CSVReaderBuilder(new FileReader(latestFile))
 					// .withSkipLines(1)
@@ -223,12 +229,21 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				
 				if( !Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())) {
 					
-					StreamSupport.stream(dataEventTaskListInserted.spliterator(), Boolean.FALSE)
-						.filter(task-> DataPublisherConstants.DB_STATUS_PUBLISHED.equals(task.getStatus()))
-						.forEach(dataEventTask ->{
-							String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
-							kafkaPublisherService.sendMsgToKafka(dataTemplate.getDistributionInfo(), updatedJson);
-						});
+					
+						Producer<String, String> producer = kafkaPublisherService.initialize();
+						StreamSupport.stream(dataEventTaskListInserted.spliterator(), Boolean.FALSE)
+							.filter(task-> DataPublisherConstants.DB_STATUS_PUBLISHED.equals(task.getStatus()))
+							.forEach(dataEventTask ->{
+								String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
+								kafkaPublisherService.sendMsgToKafka(producer,dataTemplate.getDistributionInfo(), updatedJson);
+								publishedTaskId = dataEventTask.getTaskId();
+							});
+						
+						kafkaPublisherService.flushData(producer);	
+						log.info("Flush all data on the topic ");
+						kafkaPublisherService.closeProducer(producer);
+						publishingSuccessful = true;
+					
 				}		
 
 				dataEvent.setStatusDescription(
@@ -272,12 +287,21 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			e.printStackTrace();
 
 		} finally {
+			
 			try {
 				csvReader.close();
 			} catch (IOException e) {
 				log.error("Exception while closing the csvReader ");
 				e.printStackTrace();
 			}
+			
+			if(!publishingSuccessful) {
+				dataEventTaskRepository.updateDataEventTask(Constants.FAILED, Constants.TASK_PUBLISHER_ERROR,
+						publishedTaskId , Constants.PUBLISHED);
+				log.info("Marking tasks as failed as the kafka publishing failed ");
+				
+			}
+			publishedTaskId = 0;
 		}
 
 		if (fileReadingSuccessful) {
@@ -294,7 +318,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			moveFile(latestFile, path);
 			deleteFile(latestFile);
 		}
-
+		
+		
 		log.info("Exiting method readFile");
 
 	}

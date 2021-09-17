@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.apache.kafka.clients.producer.Producer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -16,7 +17,10 @@ import com.cantor.cfsecured.datahub.pbtrade.model.OptionBalanceTransaction;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import lombok.extern.slf4j.Slf4j;
 
+
+@Slf4j
 @Component
 public class TradeMessageReaderServiceImpl implements TradeMessageReaderService {
 
@@ -77,6 +81,8 @@ public class TradeMessageReaderServiceImpl implements TradeMessageReaderService 
 			
 			System.out.println("size of the fctTradeAndActivity List " + tradeAndActivities.size());
 			
+			Producer<String, String> producer = kafkaPublisherService.initialize();
+			
 			for(FctTradeAndTradeActivity fctTradeAndTradeActivity : tradeAndActivities) {
 				System.out.println("AcctNbr "+fctTradeAndTradeActivity.getAcctNbr());
 				System.out.println("BrokerID "+fctTradeAndTradeActivity.getBrokerID());
@@ -95,14 +101,19 @@ public class TradeMessageReaderServiceImpl implements TradeMessageReaderService 
 				System.out.println("InternalId "+fctTradeAndTradeActivity.getInternalId());
 				System.out.println("Entry Date "+fctTradeAndTradeActivity.getEntryDate());
 				
-				populateAndPublishTradeMsg(fctTradeAndTradeActivity);
+				populateAndPublishTradeMsg(producer, fctTradeAndTradeActivity);
 				
 			}
 			
+			if(tradeAndActivities.size() > 0) {
+				kafkaPublisherService.flushData(producer);
+				log.info("Flush all data on the topic ");
+			}
+			kafkaPublisherService.closeProducer(producer);
 		}
 	}
 	
-	private void populateAndPublishTradeMsg(FctTradeAndTradeActivity fctTradeAndTradeActivity) {
+	private void populateAndPublishTradeMsg(Producer<String, String> producer,FctTradeAndTradeActivity fctTradeAndTradeActivity) {
 		OptionBalanceTransaction optionBalanceTransaction = new OptionBalanceTransaction();
 		optionBalanceTransaction.setTradeSource("CSL");
 		optionBalanceTransaction.setClient(fctTradeAndTradeActivity.getAcctNbr());
@@ -132,7 +143,7 @@ public class TradeMessageReaderServiceImpl implements TradeMessageReaderService 
 		try {
 			message = mapper.writeValueAsString(optionBalanceTransaction);
 			System.out.println("Option Balancing msg -> "+ message);
-			kafkaPublisherService.sendMsgToKafka(topicName, message);
+			kafkaPublisherService.sendMsgToKafka(producer, topicName, message);
 		} catch (JsonProcessingException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();

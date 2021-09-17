@@ -4,6 +4,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
+import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,13 +47,22 @@ public class PendingJobServiceImpl implements PendingJobService {
 		
 		List<DataEventTask> pendingRecords = dataEventTaskService.getAllPendingJobs();
 		log.info("Number of pendingRecords records found for Processing are "+pendingRecords.size());
-		pendingRecords.stream().forEach(dataEventTask -> {processMessage(dataEventTask);});	
+		
+		if(pendingRecords.size() > 0) {
+			Producer<String, String> producer = kafkaPublisherService.initialize();
+			pendingRecords.stream().forEach(dataEventTask -> {processMessage(producer, dataEventTask);});	
+			
+			kafkaPublisherService.flushData(producer);
+			log.info("Flush all data on the topic ");
+			kafkaPublisherService.closeProducer(producer);
+		}
+		
 		
 		log.info("Exiting the method processAllPendingRecords ");
 
 	}
 	
-	private void processMessage(DataEventTask dataEventTask) {
+	private void processMessage(Producer<String, String> producer, DataEventTask dataEventTask) {
 		
 		JSONObject obj = new JSONObject(dataEventTask.getJsonMsg());
 		String templateId = (String)obj.get(DataPublisherConstants.JSON_TEMPLATE_ID);
@@ -70,7 +80,7 @@ public class PendingJobServiceImpl implements PendingJobService {
 				if(isTradeExist) {
 					
 					String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
-					kafkaPublisherService.sendMsgToKafka(dataTemplate.getDistributionInfo(), updatedJson);
+					kafkaPublisherService.sendMsgToKafka(producer, dataTemplate.getDistributionInfo(), updatedJson);
 					
 					dataEventTask.setStatus(DataPublisherConstants.DB_STATUS_PUBLISHED);
 					dataEventTask.setStatusDescription("Changing the status from Pending to Published");

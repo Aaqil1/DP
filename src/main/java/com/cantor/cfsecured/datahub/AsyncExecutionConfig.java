@@ -2,6 +2,7 @@ package com.cantor.cfsecured.datahub;
 
 import java.util.Arrays;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ThreadPoolExecutor;
 
 import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
 import org.springframework.context.annotation.Bean;
@@ -23,6 +24,7 @@ public class AsyncExecutionConfig implements AsyncConfigurer {
 	        executor.setCorePoolSize(10);
 	        executor.setMaxPoolSize(100);
 	        executor.setQueueCapacity(500);
+	        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
 	        executor.initialize();
 	        
 	        return executor;
