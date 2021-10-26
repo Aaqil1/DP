@@ -37,13 +37,4 @@ public interface DataEventRepository extends CrudRepository<DataEvent, Integer> 
 	@Query(nativeQuery=true, value= SQLUtils.CREATE_DATA_EVENTS_FOR_RANGE)
 	void createDataEventForDateRange(@Param("templateId")Integer templateId,@Param("templateName")String templateName, 
 			@Param("params")String params,@Param("fromDate")LocalDate fromDate,@Param("toDate") LocalDate toDate);
-	
-	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent where dataEvent.status = ?1 and "
-			+ " dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates where templateType='REST') "
-			+ " order by businessDate asc ")
-	List<DataEvent> getBenchMarkDataEventsByStatus(String status);
 }
-
-
-
-

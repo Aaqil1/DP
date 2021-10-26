@@ -105,9 +105,4 @@ public class DataEventServiceImpl implements DataEventService {
 				 params, fromDate,  toDate);
 	}
 
-	
-	@Override
-	public List<DataEvent> getBenchmarkDataEventsByStatus(String status) {
-		return dataEventRepository.getBenchMarkDataEventsByStatus(status);
-	}
 }

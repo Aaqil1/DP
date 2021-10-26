@@ -1,12 +1,8 @@
 package com.cantor.cfsecured.datahub.controller;
 
-import java.time.LocalDate;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
@@ -20,10 +16,6 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
-
-import com.cantor.cfsecured.datahub.benchmark.model.Benchmarkinfo;
-import com.cantor.cfsecured.datahub.model.DataTemplate;
-import com.cantor.cfsecured.datahub.service.DataTemplateService;
 
 @Component
 
@@ -81,7 +73,7 @@ public class RestTemplateController {
 
 		String[] authNames = new String[] {};
 
-		ParameterizedTypeReference<Benchmarkinfo> returnType = new ParameterizedTypeReference<Benchmarkinfo>() {
+		ParameterizedTypeReference<List<Object>> returnType = new ParameterizedTypeReference<List<Object>>() {
 		};
 		return apiClient.invokeAPI(path, HttpMethod.GET, queryParams, postBody, headerParams, formParams, accept,
 				contentType, authNames, returnType);
