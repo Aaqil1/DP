@@ -49,5 +49,7 @@ public final class SQLUtils {
 			+ " and ProductDimID =?2 "
 			+ " and entrydate between ?3 and ?4 "
 			+ " and TradeTypeCode in ('B','S','C','T') ";
+	
+	public static final String GET_EVENTS_BY_REST_TEMPLATE = "select * from CPS_ODS..DataEventTaskDef where templateId = ?1 Order by Seq ";
 
 }

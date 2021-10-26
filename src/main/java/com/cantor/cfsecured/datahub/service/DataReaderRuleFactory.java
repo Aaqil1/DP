@@ -28,6 +28,10 @@ public class DataReaderRuleFactory implements ApplicationContextAware {
 	@Qualifier("dataBaseReader")
 	private IDataReader dataBaseReader;
 	
+	@Autowired
+	@Qualifier("restTemplateReader")
+	private IDataReader restTemplateReader;
+	
 	@Override
 	public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
 		this.applicationContext = applicationContext;
@@ -48,11 +52,18 @@ public class DataReaderRuleFactory implements ApplicationContextAware {
 			dataBaseReader = (DataBaseReader)applicationContext.getBean("dataBaseReader");
 			return dataBaseReader;
 		}
-		
+		else if("REST".equals(nType)) {
+			restTemplateReader = (DataBaseReader)applicationContext.getBean("restTemplateReader");
+			return restTemplateReader;
+		}
 		return null;
 	}
 
 	public CslHandler getCslJobHandler(String jobId) {	
 		return (CslHandler)applicationContext.getBean(jobId);
+	}
+	
+	public RestHandler getRestHandler(String jobId) {	
+		return (RestHandler)applicationContext.getBean(jobId);
 	}
 }
