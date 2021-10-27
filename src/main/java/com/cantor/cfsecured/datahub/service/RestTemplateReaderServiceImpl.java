@@ -120,6 +120,9 @@ public class RestTemplateReaderServiceImpl implements RestTemplateReaderService 
 					if (ratesMap.size() > 0) {
 						log.info("Got Records from Rest API for template id " + TASK_TEMPLATE + " with size of" + ratesMap.size());
 						for (Map.Entry<Integer, Object> obj : ratesMap.entrySet()) {
+							// code to populated the record with status=Processed
+							status = DataPublisherConstants.DB_STATUS_PUBLISHED;
+							statusDescription = "Valid record found as required fields are Present";
 							DataEventTask dataEventTask = createDataEventTask(persistedObj.getEventId(), obj, status,
 									statusDescription);
 							dataEventTaskList.add(dataEventTask);
