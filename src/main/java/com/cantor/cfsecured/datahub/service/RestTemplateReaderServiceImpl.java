@@ -1,18 +1,21 @@
 package com.cantor.cfsecured.datahub.service;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.StreamSupport;
 
 import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.cantor.cfsecured.datahub.constants.Constants;
@@ -22,14 +25,9 @@ import com.cantor.cfsecured.datahub.dao.BuisnessDateRepository;
 import com.cantor.cfsecured.datahub.dao.DataEventRepository;
 import com.cantor.cfsecured.datahub.dao.DataEventTaskRepository;
 import com.cantor.cfsecured.datahub.dao.DataTemplateRepository;
-import com.cantor.cfsecured.datahub.dao.TemplateFieldsRepository;
 import com.cantor.cfsecured.datahub.model.DataEvent;
 import com.cantor.cfsecured.datahub.model.DataEventTask;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
-import com.cantor.cfsecured.datahub.model.TemplateFields;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.opencsv.CSVReader;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -57,119 +55,152 @@ public class RestTemplateReaderServiceImpl implements RestTemplateReaderService 
 	@Autowired
 	private RestTemplateController restTemplateController;
 
-	@Value("${kafka.benchmarkrate.topic}")
-	private String topicName;
+	@Autowired
+	private DataTemplateService dataTemplateService;
 
 	public static final int TASK_TEMPLATE = 54;
 	public static final String REST_JOB = "REST";
 
+	@SuppressWarnings("unchecked")
 	@Override
 	public void processRestTemplateTasks() {
 		String businessDate = buisnessDateRepository.findByActiveNd("Y");
 		System.out.println(" business Date from DB " + businessDate);
 
-		DataTemplate dataTemplate = dataTemplateRepository.findById(TASK_TEMPLATE)
-				.orElseThrow(() -> new RuntimeException("DataTemplate not found with id "));
+//		DataTemplate dataTemplate = dataTemplateRepository.findById(TASK_TEMPLATE)
+//				.orElseThrow(() -> new RuntimeException("DataTemplate not found with id "));
+
+		Iterable<DataTemplate> dataTemplates = dataTemplateService.getAllDataTemplates();
+		Iterator<DataTemplate> itr = dataTemplates.iterator();
+
+		Set<DataTemplate> restTempSet = new HashSet<>();
+		DataTemplate tempObj = null;
+		while (itr.hasNext()) {
+			tempObj = itr.next();
+			if ("REST".equals(tempObj.getTemplateType())) {
+				restTempSet.add(tempObj);
+			}
+		}
+
+		log.info("size of rest URL Templates Recieved " + restTempSet.size());
 
 		long startTime = System.currentTimeMillis();
 		long endTime = 0;
-		DataEvent dataEvent = new DataEvent();
-		dataEvent.setTemplateId(dataTemplate.getTemplateId());
-		dataEvent.setFileName(dataTemplate.getSourceName());
-		dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PROCESSING);
-		dataEvent.setStatusDescription(
-				" Getting the REST API values " + dataTemplate.getSourceName() + " and TemplatedId " + TASK_TEMPLATE);
-		dataEvent.setBusinessDate(getBusinessDate());
-		dataEvent.setCreationTime(new Date(System.currentTimeMillis()));
-		dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
-		dataEvent.setLastModifiedBy("SYSTEM");
-		dataEvent.setEventType("REST_JOB");
-
-		DataEvent persistedObj = save(dataEvent);
-
-		List<DataEventTask> dataEventTaskList = new ArrayList<DataEventTask>();
-
-		String status = null;
-		String statusDescription = null;
-		boolean publishingSuccessful = false;
-		try {
-			List<Object[]> objArrList = Collections.emptyList();
-			objArrList = (List<Object[]>) restTemplateController.findRateUsingGET(businessDate);
-			System.out.println("size of objects Recieved " + objArrList.size());
-
-			if (objArrList.size() > 0) {
-
-				for (Object obj : objArrList) {
-
-					DataEventTask dataEventTask = createDataEventTask(persistedObj.getEventId(), obj, status,
-							statusDescription);
-					dataEventTaskList.add(dataEventTask);
-
-				}
-
-				Iterable<DataEventTask> dataEventTaskListInserted = dataEventTaskRepository.saveAll(dataEventTaskList);
-				log.info(" Publishing the content to  KAFKA after getting result from API {} ",
-						(System.currentTimeMillis() - startTime));
-
-				if (!Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())) {
-
-					Producer<String, String> producer = kafkaPublisherService.initialize();
-					StreamSupport.stream(dataEventTaskListInserted.spliterator(), Boolean.FALSE)
-							.filter(task -> DataPublisherConstants.DB_STATUS_PUBLISHED.equals(task.getStatus()))
-							.forEach(dataEventTask -> {
-								String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
-								kafkaPublisherService.sendMsgToKafka(producer, topicName, updatedJson);
-								publishedTaskId = dataEventTask.getTaskId();
-							});
-
-					kafkaPublisherService.flushData(producer);
-					log.info("Flush all data on the topic ");
-					kafkaPublisherService.closeProducer(producer);
-					publishingSuccessful = true;
-
-				}
-
-				dataEvent.setStatusDescription("Got REST API Results " + dataTemplate.getSourceName()
-						+ " and TemplatedId " + dataTemplate.getTemplateId());
-				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_COMPLETED);
-				endTime = System.currentTimeMillis();
-				dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
-				dataEvent.setTimeTotal(endTime - startTime);
-				save(dataEvent);
-
-			} else {
-				log.info("No Records to process");
-				dataEvent.setStatusDescription("File reading is Failed  " + dataTemplate.getSourceName()
-						+ " and TemplatedId " + dataTemplate.getTemplateId());
-				endTime = System.currentTimeMillis();
-				dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
-				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
-				dataEvent.setTimeTotal(endTime - startTime);
-				save(dataEvent);
-			}
-		} catch (Exception e) {
-			dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
-			String description = e.getMessage();
-			if (description != null && description.length() > 150) {
-				dataEvent.setStatusDescription(description.substring(0, 150));
-			} else {
-				dataEvent.setStatusDescription(description);
-			}
-			endTime = System.currentTimeMillis();
+		for (DataTemplate dataTemplate : restTempSet) {
+			DataEvent dataEvent = new DataEvent();
+			dataEvent.setTemplateId(dataTemplate.getTemplateId());
+			dataEvent.setFileName(dataTemplate.getSourceName());
+			dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PROCESSING);
+			dataEvent.setStatusDescription(" Getting the REST API values " + dataTemplate.getSourceName()
+					+ " and TemplatedId " + dataTemplate.getTemplateId());
+			dataEvent.setBusinessDate(getBusinessDate());
+			dataEvent.setCreationTime(new Date(System.currentTimeMillis()));
 			dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
-			dataEvent.setTimeTotal(endTime - startTime);
-			save(dataEvent);
-			e.printStackTrace();
+			dataEvent.setLastModifiedBy("SYSTEM");
+			dataEvent.setEventType("EOD");
 
-		} finally {
+			DataEvent persistedObj = save(dataEvent);
 
-			if (!publishingSuccessful) {
-				dataEventTaskRepository.updateDataEventTask(Constants.FAILED, Constants.TASK_PUBLISHER_ERROR,
-						publishedTaskId, Constants.PUBLISHED);
-				log.info("Marking tasks as failed as the kafka publishing failed ");
+			List<DataEventTask> dataEventTaskList = new ArrayList<DataEventTask>();
 
+			String status = null;
+			String statusDescription = null;
+			boolean publishingSuccessful = false;
+
+			try {
+				// only for benchmarkrates
+
+				if (dataTemplate.getTemplateId().equals(TASK_TEMPLATE)) {
+					Map<Integer, Object> resultMap = (Map<Integer, Object>) restTemplateController.findDetailsUsingGET(
+							businessDate, dataTemplate.getServiceConfig(), dataTemplate.getSourcePath());
+
+					Map<Integer, Object> ratesMap = (Map<Integer, Object>) resultMap.get("rates");
+					Map<Integer, Object> definitionMap = (Map<Integer, Object>) resultMap.get("definitions");
+				
+					if (ratesMap.size() > 0) {
+						log.info("Got Records from Rest API for template id " + TASK_TEMPLATE + " with size of" + ratesMap.size());
+						for (Map.Entry<Integer, Object> obj : ratesMap.entrySet()) {
+							DataEventTask dataEventTask = createDataEventTask(persistedObj.getEventId(), obj, status,
+									statusDescription);
+							dataEventTaskList.add(dataEventTask);
+						}
+					} else {
+						log.info("No records get from Rest API for Template id" + TASK_TEMPLATE + " with size of"
+								+ ratesMap.size());
+					}
+
+				}
+				// else -- need to improve the logic for resttemplate call for each Template
+				
+				if (dataEventTaskList.size() > 0) {
+					Iterable<DataEventTask> dataEventTaskListInserted = dataEventTaskRepository
+							.saveAll(dataEventTaskList);
+					log.info(" Publishing the content to  KAFKA after getting result from API {} ",
+							(System.currentTimeMillis() - startTime));
+
+					if (!Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())) {
+
+						Producer<String, String> producer = kafkaPublisherService.initialize();
+						StreamSupport.stream(dataEventTaskListInserted.spliterator(), Boolean.FALSE)
+								.filter(task -> DataPublisherConstants.DB_STATUS_PUBLISHED.equals(task.getStatus()))
+								.forEach(dataEventTask -> {
+									String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());								
+									kafkaPublisherService.sendMsgToKafka(producer, dataTemplate.getDistributionInfo(),
+											updatedJson);
+									publishedTaskId = dataEventTask.getTaskId();
+									
+								});
+
+						kafkaPublisherService.flushData(producer);
+						log.info("Flush all data on the topic ");
+						kafkaPublisherService.closeProducer(producer);
+						publishingSuccessful = true;
+
+					}
+
+					dataEvent.setStatusDescription("Got REST API Results " + dataTemplate.getSourceName()
+							+ " and TemplatedId " + dataTemplate.getTemplateId());
+					dataEvent.setStatus(DataPublisherConstants.DB_STATUS_COMPLETED);
+					endTime = System.currentTimeMillis();
+					dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
+					dataEvent.setTimeTotal(endTime - startTime);
+					save(dataEvent);
+
+				} else {
+					log.info("No Records to process");
+					dataEvent.setStatusDescription("File reading is Failed  " + dataTemplate.getSourceName()
+							+ " and TemplatedId " + dataTemplate.getTemplateId());
+					endTime = System.currentTimeMillis();
+					dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
+					dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
+					dataEvent.setTimeTotal(endTime - startTime);
+					save(dataEvent);
+				}
+			} catch (Exception e) {
+				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
+				String description = e.getMessage();
+				if (description != null && description.length() > 150) {
+					dataEvent.setStatusDescription(description.substring(0, 150));
+				} else {
+					dataEvent.setStatusDescription(description);
+				}
+				endTime = System.currentTimeMillis();
+				dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
+				dataEvent.setTimeTotal(endTime - startTime);
+				save(dataEvent);
+				e.printStackTrace();
+
+			} finally {
+
+				if (!publishingSuccessful) {
+					dataEventTaskRepository.updateDataEventTask(Constants.FAILED, Constants.TASK_PUBLISHER_ERROR,
+							publishedTaskId, Constants.PUBLISHED);
+					log.info("Marking tasks as failed as the kafka publishing failed ");
+
+				}
+				publishedTaskId = 0;
 			}
-			publishedTaskId = 0;
+
 		}
 
 	}

@@ -17,8 +17,12 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 
-@Component
+import com.cantor.cfsecured.datahub.service.RestTemplateReaderServiceImpl;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Component
+@Slf4j
 public class RestTemplateController {
 
 	
@@ -41,7 +45,7 @@ public class RestTemplateController {
 		this.apiClient = apiClient;
 	}
 
-	public Object findRateUsingGET(String businessDate) throws RestClientException {
+	public Object findDetailsUsingGET(String businessDate, String serviceConfig, String sourcePath) throws RestClientException {
 		Object postBody = null;
 
 		// verify the required parameter 'priceDate' is set
@@ -56,11 +60,10 @@ public class RestTemplateController {
 //		String path = UriComponentsBuilder.fromPath("/api/market-data/benchmarks/{businessDate}")
 //				.buildAndExpand(uriVariables).toUriString();
 		
-		String sourcepath = apiClient.getbashpath();
-		String path = UriComponentsBuilder.fromPath(sourcepath+"/{businessDate}").
+		String path = UriComponentsBuilder.fromPath(sourcePath+"/{businessDate}").
 				buildAndExpand(uriVariables).toUriString();
-		
-		
+		log.info("url caught sourcePath"+sourcePath);
+		log.info("url caught"+path);
 	
 		final MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<String, String>();
 		final HttpHeaders headerParams = new HttpHeaders();
@@ -73,9 +76,9 @@ public class RestTemplateController {
 
 		String[] authNames = new String[] {};
 
-		ParameterizedTypeReference<List<Object>> returnType = new ParameterizedTypeReference<List<Object>>() {
+		ParameterizedTypeReference<Object> returnType = new ParameterizedTypeReference<Object>() {
 		};
-		return apiClient.invokeAPI(path, HttpMethod.GET, queryParams, postBody, headerParams, formParams, accept,
+		return apiClient.invokeAPI(path,serviceConfig, HttpMethod.GET, queryParams, postBody, headerParams, formParams, accept,
 				contentType, authNames, returnType);
 	}
 
