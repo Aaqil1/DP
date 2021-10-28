@@ -11,11 +11,14 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.web.client.RestTemplate;
 
 import com.cantor.cfsecured.datahub.model.DataTemplate;
 import com.cantor.cfsecured.datahub.service.DataTemplateService;
+import com.cantor.cfsecured.datahub.service.RestTemplateReaderService;
 import com.cantor.cfsecured.datahub.watcher.FileWatcher;
 
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +39,14 @@ public class DataHubPublisherApplication implements CommandLineRunner {
 	@Autowired
     private ApplicationContext appContext;
 	
+	@Bean
+	public RestTemplate restTemplate() {
+	    return new RestTemplate();
+	}
+	
+	@Autowired
+	public RestTemplateReaderService restTemplateReaderService ;
+	
 	public static void main(String[] args) {
 		SpringApplication application = new SpringApplication(DataHubPublisherApplication.class); 
 		application.run(args);
@@ -53,26 +64,26 @@ public class DataHubPublisherApplication implements CommandLineRunner {
 		
 	}
 
-	private void startFileWatcher() {
-		Iterable<DataTemplate> dataTemplates = dataTemplateService.getAllDataTemplates();
-		Iterator<DataTemplate> itr = dataTemplates.iterator();
-		Set<String> fileWatchDir = new HashSet<>();
-		while(itr.hasNext()) {
-			DataTemplate dataTemplate = itr.next();
-			fileWatchDir.add(dataTemplate.getSourcePath());
-		}
-		log.info("size of source path list {}",fileWatchDir.toString());
-		Iterator<String> watchItr = fileWatchDir.iterator();
-		while(watchItr.hasNext()) {
-			String sourcePath = watchItr.next();
-			log.info("sourcePath {}",sourcePath);
-			try {
-				fileWatcher.execute(sourcePath);
-			} catch(Exception ex) {
-				log.error("Exception while starting the file watcher for sourcePath {}", sourcePath);
-				ex.printStackTrace();
-			}
-		}
+//	private void startFileWatcher() {
+//		Iterable<DataTemplate> dataTemplates = dataTemplateService.getAllDataTemplates();
+//		Iterator<DataTemplate> itr = dataTemplates.iterator();
+//		Set<String> fileWatchDir = new HashSet<>();
+//		while(itr.hasNext()) {
+//			DataTemplate dataTemplate = itr.next();
+//			fileWatchDir.add(dataTemplate.getSourcePath());
+//		}
+//		log.info("size of source path list {}",fileWatchDir.toString());
+//		Iterator<String> watchItr = fileWatchDir.iterator();
+//		while(watchItr.hasNext()) {
+//			String sourcePath = watchItr.next();
+//			log.info("sourcePath {}",sourcePath);
+//			try {
+//				fileWatcher.execute(sourcePath);
+//			} catch(Exception ex) {
+//				log.error("Exception while starting the file watcher for sourcePath {}", sourcePath);
+//				ex.printStackTrace();
+//			}
+//		}
 	}
 	
 	/* @Bean(name="fileReaderTaskExecutor")
@@ -86,4 +97,4 @@ public class DataHubPublisherApplication implements CommandLineRunner {
 	        taskExecutor.initialize();
 	        return taskExecutor;
 	    }*/
-}
+//}
