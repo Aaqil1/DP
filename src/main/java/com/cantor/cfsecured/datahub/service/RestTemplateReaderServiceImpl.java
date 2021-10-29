@@ -257,4 +257,10 @@ public class RestTemplateReaderServiceImpl implements RestTemplateReaderService 
 		return new java.sql.Date(cal.getTimeInMillis());
 	}
 
+	@Override
+	public void processRestEvents(Integer dataEventId) {
+		// TODO Auto-generated method stub
+		
+	}
+
 }
