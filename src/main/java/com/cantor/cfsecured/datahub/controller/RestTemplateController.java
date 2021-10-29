@@ -17,8 +17,6 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import com.cantor.cfsecured.datahub.service.RestTemplateReaderServiceImpl;
-
 import lombok.extern.slf4j.Slf4j;
 
 @Component
