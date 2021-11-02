@@ -1,5 +1,6 @@
 package com.cantor.cfsecured.datahub.controller;
 
+import java.sql.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,16 +14,27 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import com.cantor.cfsecured.datahub.pbtrade.controller.TaxlotController;
+import com.cantor.cfsecured.datahub.service.DataEventService;
+
 import lombok.extern.slf4j.Slf4j;
 
 @Component
+@RequestMapping(value = "/restTemplate")
+@RestController
 @Slf4j
 public class RestTemplateController {
 
+	@Autowired
+	private DataEventService dataEventService;
 	
 	private ApiClient apiClient;
 
@@ -79,5 +91,13 @@ public class RestTemplateController {
 		return apiClient.invokeAPI(path,serviceConfig, HttpMethod.GET, queryParams, postBody, headerParams, formParams, accept,
 				contentType, authNames, returnType);
 	}
+	
+	@RequestMapping(value = "/trigger/benchmarkrate-load", method = RequestMethod.GET)
+	public String benchMarkRateProcessing(@RequestParam("BusinessDate") Date businessDate) {
+		log.info("taxlots - benchmarkrate-load for {}", businessDate);
+		this.dataEventService.createDataEvent("LoadBenchMarkDetails", businessDate.toLocalDate(), "EOD", null);
+		return "SUCCESS";
+	}
+
 
 }
