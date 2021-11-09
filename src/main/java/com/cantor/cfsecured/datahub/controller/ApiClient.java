@@ -26,6 +26,8 @@ import com.cantor.cfsecured.api.auth.RFC3339DateFormat;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
 import com.cantor.cfsecured.datahub.service.DataTemplateService;
 
+import lombok.extern.slf4j.Slf4j;
+
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.text.DateFormat;
@@ -35,6 +37,8 @@ import java.util.Map.Entry;
 
 
 @Component
+@Slf4j
+
 public class ApiClient {
     public enum CollectionFormat {
         CSV(","), TSV("\t"), SSV(" "), PIPES("|"), MULTI(null);
@@ -482,16 +486,24 @@ public class ApiClient {
      * @param returnType The return type into which to deserialize the response
      * @return The response body in chosen type
      */
-    public <T> T invokeAPI(String path, HttpMethod method, MultiValueMap<String, String> queryParams, Object body, HttpHeaders headerParams, MultiValueMap<String, Object> formParams, List<MediaType> accept, MediaType contentType, String[] authNames, ParameterizedTypeReference<T> returnType) throws RestClientException {
+    
+    public <T> T invokeAPI(String path, String serviceConfig,HttpMethod method, MultiValueMap<String, String> queryParams, Object body, HttpHeaders headerParams, MultiValueMap<String, Object> formParams, List<MediaType> accept, MediaType contentType, String[] authNames, ParameterizedTypeReference<T> returnType) throws RestClientException {
         updateParamsForAuth(authNames, queryParams, headerParams);
-        
-        String basePath = getbashpath();
-        
+
+        if(serviceConfig !=null) {
+        basePath = serviceConfig;
+        log.info("ServiceConfig from DB" + serviceConfig);
+        }
+        else
+        {
+        	 throw new RestClientException("No Http URL found from DB");
+        }
         final UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(basePath).path(path);
+        
         if (queryParams != null) {
             builder.queryParams(queryParams);
         }
-        
+         
         final BodyBuilder requestBuilder = RequestEntity.method(method, builder.build().toUri());
         if(accept != null) {
             requestBuilder.accept(accept.toArray(new MediaType[accept.size()]));
@@ -523,20 +535,6 @@ public class ApiClient {
         }
     }
     
-    public String getbashpath() {
-    	Set<String> restTempSet = new HashSet<>();
-		String path = null;
-		Iterable<DataTemplate> dataTemplates = dataTemplateService.getAllDataTemplates();
-		Iterator<DataTemplate> itr = dataTemplates.iterator();
-		while (itr.hasNext()) {
-			DataTemplate dataTemplate = itr.next();
-			if ("REST".equals(dataTemplate.getSourceType())) {
-				restTempSet.add(dataTemplate.getSourcePath());
-				path= dataTemplate.getSourcePath();
-			}
-		}
-		return path;
-	}
 
 	/**
      * Add headers to the request that is being built
