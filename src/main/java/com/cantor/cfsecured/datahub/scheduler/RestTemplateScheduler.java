@@ -20,7 +20,7 @@ public class RestTemplateScheduler {
 	private DataEventRepository dataEventRepository;
 
 	
-	@Scheduled(cron="0/5 * * * * *")
+	@Scheduled(fixedDelay = 5000)
 	public void processReadyRestTemplateEvents() {
 		log.info("Entering RestTemplateScheduler {}", System.currentTimeMillis());
 		this.dataEventRepository.getReadyRestTemplateEvents().forEach(dataEvent -> 

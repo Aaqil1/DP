@@ -77,7 +77,8 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 		String status = null;
 		String statusDescription = null;
 		try {
-			String businessDate = buisnessDateRepository.findByActiveNd("Y");
+			java.sql.Date businessDate = new java.sql.Date( dataEvent.getBusinessDate().getTime());
+			//buisnessDateRepository.findByActiveNd("Y");
 			System.out.println(" business Date from DB " + businessDate);
 
 			// only for benchmarkrates

@@ -55,7 +55,7 @@ public class RestTemplateController {
 		this.apiClient = apiClient;
 	}
 
-	public Object findDetailsUsingGET(String businessDate, String serviceConfig, String sourcePath) throws RestClientException {
+	public Object findDetailsUsingGET(Date businessDate, String serviceConfig, String sourcePath) throws RestClientException {
 		Object postBody = null;
 
 		// verify the required parameter 'priceDate' is set
