@@ -12,11 +12,11 @@ import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 import com.cantor.cfsecured.datahub.constants.Constants;
 import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
-import com.cantor.cfsecured.datahub.controller.RestTemplateController;
 import com.cantor.cfsecured.datahub.dao.DataEventRepository;
 import com.cantor.cfsecured.datahub.dao.DataEventTaskRepository;
 import com.cantor.cfsecured.datahub.dao.DataTemplateRepository;
@@ -43,10 +43,15 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 	private KafkaPublisherService kafkaPublisherService;
 
 	@Autowired
-	private RestTemplateController restTemplateController;
-
+	private RestTemplateDetailsService restTemplateDetailsService;
+	
 	@Autowired
-	private RestApiResults restApiResults;
+	private ApplicationContext applicationContext;
+
+	
+	public RestApiResults getFileProcessingClass(String bean) {
+		return (RestApiResults) applicationContext.getBean(bean);
+	}
 
 	private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd");
 
@@ -81,20 +86,19 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 			log.info(" business Date " + businessDate);
 
 			List<Object> objArrList = Collections.emptyList();
-
 			// calling RestTemplate
-			Object apiResults = restTemplateController.findDetails(dataEvent.getParams(), dataTemplate.getSourcePath(),
-					businessDate);
+			Object apiResults = restTemplateDetailsService.findDetails(dataEvent.getParams(),
+					dataTemplate.getSourcePath(), businessDate);
 
-			// checks the type of returned Object from api, if list processing further or
-			// routing to interface class
+			// checks the type of returned Object from api, if list processing further or routing to interface class
 			if (apiResults != null && apiResults instanceof List<?>) {
 				log.info("size of objects Recieved in form of List " + objArrList.size());
 				objArrList = (List<Object>) apiResults;
 
 			} else {
-				objArrList = (List<Object>) restApiResults.getRestApiResults(dataTemplate.getTemplateName(),
-						apiResults,businessDate);
+				RestApiResults handler = this.getFileProcessingClass(dataTemplate.getServiceConfig());
+				objArrList = (List<Object>) handler.getRestApiResults(dataTemplate.getTemplateName(), apiResults,
+						businessDate);
 				log.info("size of objects Recieved is not in form of List" + objArrList.size());
 
 			}
@@ -114,8 +118,8 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 
 				}
 			} else {
-				log.info("No records get from Rest API for Template Name" + dataTemplate.getTemplateName() + " with size of"
-						+ objArrList.size());
+				log.info("No records get from Rest API for Template Name" + dataTemplate.getTemplateName()
+						+ " with size of" + objArrList.size());
 			}
 
 			// publishing to kafka and dataeventtask creation
@@ -132,7 +136,6 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 								String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
 								kafkaPublisherService.sendMsgToKafka(producer, dataTemplate.getDistributionInfo(),
 										updatedJson);
-								// dataEventTask = updateDataEventTask(dataEventId);
 								dataEventTask.setStatus(DataPublisherConstants.DB_STATUS_PUBLISHED);
 								dataEventTask.setStatusDescription("Valid Record - Published");
 								dataEventTask.setLastModifiedTime(new Date(System.currentTimeMillis()));

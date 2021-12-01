@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.cantor.cfsecured.datahub.model.BvalPriceSource;
@@ -17,10 +18,9 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Component
-public class RestApiResultsImpl implements RestApiResults {
+@Qualifier("bvalPricesLoadHandler")
+public class BvalPricesLoadHandler implements RestApiResults {
 
-	public static final String BENCHMARKLOAD_TASK_TEMPLATE = "LoadBenchMarkDetails";
-	public static final String BVALPRICE_TEMPLATENAME = "LoadBvalPriceDetails";
 
 	@SuppressWarnings({ "unchecked", "unlikely-arg-type" })
 	@Override
@@ -28,30 +28,12 @@ public class RestApiResultsImpl implements RestApiResults {
 		List<Object> resultSet = Collections.emptyList();
 		ObjectMapper oMapper = new ObjectMapper();
 
-		// object -> Map
-		if (apiResults != null && templateName.equals(BENCHMARKLOAD_TASK_TEMPLATE)) {
-			Map<Integer, Object> resultMap = oMapper.convertValue(apiResults, Map.class);
-			log.info("got records from restAPI" + resultMap.size());
-
-			Map<Integer, Object> ratesMap = (Map<Integer, Object>) resultMap.get("rates");
-
-			if (ratesMap.size() > 0) {
-				log.info("got records from restAPI" + ratesMap.size());
-				resultSet = new ArrayList<Object>();
-				for (Map.Entry<Integer, Object> obj : ratesMap.entrySet()) {
-					resultSet.add(obj.getValue());
-				}
-			}
-
-		}
-
-		if (apiResults != null && templateName.equals(BVALPRICE_TEMPLATENAME)) {
+		if (apiResults != null ) {
 
 			Map<String, Object> bvalMap = oMapper.convertValue(apiResults, Map.class);
 			log.info("got records from restAPI" + bvalMap.size());
 
 			List<BvalPriceSource> bvalPriceSourceList = new ArrayList<BvalPriceSource>();
-			// String response = bvalMap.toString();
 			JSONObject responseObject = new JSONObject(bvalMap);
 			log.info("response in string " + responseObject.toString());
 			JSONArray dataObjectArray = responseObject.getJSONArray("data");
@@ -68,10 +50,6 @@ public class RestApiResultsImpl implements RestApiResults {
 
 					JSONArray pricesArray = dataObjectArray.getJSONObject(i).getJSONArray("prices");
 					JSONObject instrumentObj = dataObjectArray.getJSONObject(i).getJSONObject("instrument");
-
-//					log.info("price array size " + pricesArray.length());
-//
-//					log.info("instrument  size " + instrumentObj.length());
 
 					for (int j = 0; j < pricesArray.length(); j++) {
 						BvalPriceSource bvalPriceSource = new BvalPriceSource();
@@ -174,8 +152,7 @@ public class RestApiResultsImpl implements RestApiResults {
 				}
 				if (bvalPriceSourceList.size() > 0) {
 					resultSet = new ArrayList<Object>();
-					for (int i = 0; i < bvalPriceSourceList.size(); i++) {
-						//for (int i = 0; i < 2; i++) {	
+					for (int i = 0; i < bvalPriceSourceList.size(); i++) {	
 						try {
 							json = new ObjectMapper().writeValueAsString(bvalPriceSourceList.get(i));
 							resultSet.add(json);
