@@ -1,9 +1,14 @@
 package com.cantor.cfsecured.datahub.controller;
 
-import java.sql.Date;
-import java.util.HashMap;
+import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
@@ -14,28 +19,17 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.util.UriComponentsBuilder;
 
-import com.cantor.cfsecured.datahub.pbtrade.controller.TaxlotController;
-import com.cantor.cfsecured.datahub.service.DataEventService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
 
 @Component
-@RequestMapping(value = "/restTemplate")
-@RestController
 @Slf4j
 public class RestTemplateController {
 
-	@Autowired
-	private DataEventService dataEventService;
-	
 	private ApiClient apiClient;
 
 	public RestTemplateController() {
@@ -55,26 +49,10 @@ public class RestTemplateController {
 		this.apiClient = apiClient;
 	}
 
-	public Object findDetailsUsingGET(Date businessDate, String serviceConfig, String sourcePath) throws RestClientException {
+	public Object resttemplateDetails(String path, String serviceConfig, HttpMethod httpMethod)
+			throws RestClientException {
 		Object postBody = null;
 
-		// verify the required parameter 'priceDate' is set
-		if (businessDate == null) {
-			throw new HttpClientErrorException(HttpStatus.BAD_REQUEST,
-					"Missing the required parameter 'businessDate' when calling findRateUsingGET");
-		}
-
-		// create path and map variables
-		final Map<String, Object> uriVariables = new HashMap<String, Object>();
-		uriVariables.put("businessDate", businessDate);
-//		String path = UriComponentsBuilder.fromPath("/api/market-data/benchmarks/{businessDate}")
-//				.buildAndExpand(uriVariables).toUriString();
-		
-		String path = UriComponentsBuilder.fromPath(sourcePath+"/{businessDate}").
-				buildAndExpand(uriVariables).toUriString();
-		log.info("url caught sourcePath"+sourcePath);
-		log.info("url caught"+path);
-	
 		final MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<String, String>();
 		final HttpHeaders headerParams = new HttpHeaders();
 		final MultiValueMap<String, Object> formParams = new LinkedMultiValueMap<String, Object>();
@@ -88,16 +66,97 @@ public class RestTemplateController {
 
 		ParameterizedTypeReference<Object> returnType = new ParameterizedTypeReference<Object>() {
 		};
-		return apiClient.invokeAPI(path,serviceConfig, HttpMethod.GET, queryParams, postBody, headerParams, formParams, accept,
-				contentType, authNames, returnType);
-	}
-	
-	@RequestMapping(value = "/trigger/benchmarkrate-load", method = RequestMethod.GET)
-	public String benchMarkRateProcessing(@RequestParam("BusinessDate") Date businessDate) {
-		log.info("taxlots - benchmarkrate-load for {}", businessDate);
-		this.dataEventService.createDataEvent("LoadBenchMarkDetails", businessDate.toLocalDate(), "EOD", null);
-		return "SUCCESS";
+		return apiClient.invokeAPI(path, serviceConfig, httpMethod, queryParams, postBody, headerParams, formParams,
+				accept, contentType, authNames, returnType);
 	}
 
+	public Object findDetails(String params, String sourcePathfromDB, String businessDate) {
+
+		Map<String, String> sourcepathInfo = getURlformation(sourcePathfromDB);
+
+		String extractedparam = null;
+		Map<String, String> map = null;
+		HttpMethod httpMethod = HttpMethod.GET;
+		;
+
+		if (params == null || params.trim().length() == 0) {
+			// no params specified
+			// replace only business date
+			extractedparam = businessDate;
+		} else {
+			try {
+				map = new ObjectMapper().readValue(params, LinkedHashMap.class);
+				extractedparam = dbParamExtraction(map, businessDate);
+			} catch (IOException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+		}
+		if (map !=null && map.get("HttpMethod") != null) {
+			String methodIdentifier = map.get("HttpMethod");
+			if (methodIdentifier.equals("POST")) {
+				httpMethod = HttpMethod.POST;
+			}
+
+		}
+
+		if (sourcepathInfo.size() <= 0 && extractedparam != null) {
+			throw new HttpClientErrorException(HttpStatus.BAD_REQUEST,
+					"Missing the required parameter 'businessDate' when calling findRateUsingGET");
+		}
+
+		String path = sourcepathInfo.get("sourcePath") + "/" + extractedparam;
+		String serviceConfig = sourcepathInfo.get("serviceConfig");
+
+		return resttemplateDetails(path, serviceConfig, httpMethod);
+	}
+
+	private String dbParamExtraction(Map<String, String> map, String businessDate) {
+		log.info("replacing params - business date {} and {}", businessDate, map);
+
+		Iterator<Map.Entry<String, String>> itr = map.entrySet().iterator();
+		String url = null;
+		List<String> valueList = new LinkedList<>();
+
+		while (itr.hasNext()) {
+			Map.Entry<String, String> entry = itr.next();
+			valueList.add(entry.getValue());
+		}
+		String finalurl = new String();
+		for (int i = 0; i < valueList.size() - 1; i++) {
+			finalurl = finalurl + "/" + (String) valueList.get(i);
+		}
+		log.info("extracted param url" + finalurl);
+		return finalurl;
+	}
+
+	private Map<String, String> getURlformation(String sourcePathfromDB) {
+		String serviceConfig = null;
+		String sourcePath = null;
+		Map<String, String> sourcepathInfo = null;
+		if (sourcePathfromDB != null) {
+
+			// method to split the url configured from DB
+			Pattern pattern = Pattern.compile("(https?://)([^:^/]*)(:\\d*)?(.*)?");
+			Matcher matcher = pattern.matcher(sourcePathfromDB);
+
+			matcher.find();
+
+			String protocol = matcher.group(1);
+			String domain = matcher.group(2);
+			String port = matcher.group(3);
+
+			sourcePath = matcher.group(4);
+			serviceConfig = protocol + domain + port;
+
+			sourcepathInfo = new LinkedHashMap<>();
+			sourcepathInfo.put("serviceConfig", serviceConfig);
+			sourcepathInfo.put("sourcePath", sourcePath);
+		} else {
+			log.info("No configured service is available for the rest");
+		}
+
+		return sourcepathInfo;
+	}
 
 }
