@@ -1,7 +1,6 @@
-package com.cantor.cfsecured.datahub.controller;
+package com.cantor.cfsecured.datahub.service;
 
 import java.io.IOException;
-import java.text.SimpleDateFormat;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
@@ -16,28 +15,29 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
+import com.cantor.cfsecured.datahub.controller.ApiClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
 
-@Component
+@Service
 @Slf4j
-public class RestTemplateController {
+public class RestTemplateDetailsService {
 
 	private ApiClient apiClient;
 
-	public RestTemplateController() {
+	public RestTemplateDetailsService() {
 		this(new ApiClient());
 	}
 
 	@Autowired
-	public RestTemplateController(ApiClient apiClient) {
+	public RestTemplateDetailsService(ApiClient apiClient) {
 		this.apiClient = apiClient;
 	}
 
@@ -70,6 +70,7 @@ public class RestTemplateController {
 				accept, contentType, authNames, returnType);
 	}
 
+	@SuppressWarnings("unchecked")
 	public Object findDetails(String params, String sourcePathfromDB, String businessDate) {
 
 		Map<String, String> sourcepathInfo = getURlformation(sourcePathfromDB);
@@ -92,7 +93,7 @@ public class RestTemplateController {
 				e.printStackTrace();
 			}
 		}
-		if (map !=null && map.get("HttpMethod") != null) {
+		if (map != null && map.get("HttpMethod") != null) {
 			String methodIdentifier = map.get("HttpMethod");
 			if (methodIdentifier.equals("POST")) {
 				httpMethod = HttpMethod.POST;
@@ -115,7 +116,6 @@ public class RestTemplateController {
 		log.info("replacing params - business date {} and {}", businessDate, map);
 
 		Iterator<Map.Entry<String, String>> itr = map.entrySet().iterator();
-		String url = null;
 		List<String> valueList = new LinkedList<>();
 
 		while (itr.hasNext()) {
