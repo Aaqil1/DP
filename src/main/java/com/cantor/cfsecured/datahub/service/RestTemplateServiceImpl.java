@@ -150,22 +150,9 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 				}
 
 				// updating dataevent status
-				List<DataEventTask> taskStatusList = new ArrayList<DataEventTask>();
-				List<DataEventTask> eventIdPresent = dataEventTaskRepository.findByEventId(dataEvent.getEventId());
-				taskStatusList = eventIdPresent.stream()
-						.filter(l -> l.getStatus().equals(DataPublisherConstants.DB_STATUS_PUBLISHED))
-						.collect(Collectors.toList());
-
-				if (taskStatusList.size() == eventIdPresent.size()) {
-					dataEvent.setStatusDescription("Got REST API Results " + dataTemplate.getSourceName()
-							+ " and TemplatedId " + dataTemplate.getTemplateId() + " tasks published");
-					dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PUBLISHED);
-				} else {
-					log.info("One of the Tasks is not published");
-					dataEvent.setStatusDescription("One of the Tasks is not published " + dataTemplate.getSourceName()
-							+ " and TemplatedId " + dataTemplate.getTemplateId());
-					dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
-				}
+				dataEvent.setStatusDescription("Got REST API Results " + dataTemplate.getSourceName()
+				+ " and TemplatedId " + dataTemplate.getTemplateId() + " tasks published");
+				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PUBLISHED);
 
 			} else {
 				log.info("No Records to process");
