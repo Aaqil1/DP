@@ -1,0 +1,162 @@
+package com.cantor.cfsecured.datahub.service;
+
+import java.io.IOException;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
+
+import com.cantor.cfsecured.datahub.controller.ApiClient;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import lombok.extern.slf4j.Slf4j;
+
+@Service
+@Slf4j
+public class RestTemplateDetailsService {
+
+	private ApiClient apiClient;
+
+	public RestTemplateDetailsService() {
+		this(new ApiClient());
+	}
+
+	@Autowired
+	public RestTemplateDetailsService(ApiClient apiClient) {
+		this.apiClient = apiClient;
+	}
+
+	public ApiClient getApiClient() {
+		return apiClient;
+	}
+
+	public void setApiClient(ApiClient apiClient) {
+		this.apiClient = apiClient;
+	}
+
+	public Object resttemplateDetails(String path, String serviceConfig, HttpMethod httpMethod)
+			throws RestClientException {
+		Object postBody = null;
+
+		final MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<String, String>();
+		final HttpHeaders headerParams = new HttpHeaders();
+		final MultiValueMap<String, Object> formParams = new LinkedMultiValueMap<String, Object>();
+
+		final String[] accepts = { "application/json;charset=UTF-8" };
+		final List<MediaType> accept = apiClient.selectHeaderAccept(accepts);
+		final String[] contentTypes = {};
+		final MediaType contentType = apiClient.selectHeaderContentType(contentTypes);
+
+		String[] authNames = new String[] {};
+
+		ParameterizedTypeReference<Object> returnType = new ParameterizedTypeReference<Object>() {
+		};
+		return apiClient.invokeAPI(path, serviceConfig, httpMethod, queryParams, postBody, headerParams, formParams,
+				accept, contentType, authNames, returnType);
+	}
+
+	@SuppressWarnings("unchecked")
+	public Object findDetails(String params, String sourcePathfromDB, String businessDate) {
+
+		Map<String, String> sourcepathInfo = getURlformation(sourcePathfromDB);
+
+		String extractedparam = null;
+		Map<String, String> map = null;
+		HttpMethod httpMethod = HttpMethod.GET;
+		;
+
+		if (params == null || params.trim().length() == 0) {
+			// no params specified
+			// replace only business date
+			extractedparam = businessDate;
+		} else {
+			try {
+				map = new ObjectMapper().readValue(params, LinkedHashMap.class);
+				extractedparam = dbParamExtraction(map, businessDate);
+			} catch (IOException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+		}
+		if (map != null && map.get("HttpMethod") != null) {
+			String methodIdentifier = map.get("HttpMethod");
+			if (methodIdentifier.equals("POST")) {
+				httpMethod = HttpMethod.POST;
+			}
+
+		}
+
+		if (sourcepathInfo.size() <= 0 && extractedparam != null) {
+			throw new HttpClientErrorException(HttpStatus.BAD_REQUEST,
+					"Missing the required parameter 'businessDate' when calling findRateUsingGET");
+		}
+
+		String path = sourcepathInfo.get("sourcePath") + "/" + extractedparam;
+		String serviceConfig = sourcepathInfo.get("serviceConfig");
+
+		return resttemplateDetails(path, serviceConfig, httpMethod);
+	}
+
+	private String dbParamExtraction(Map<String, String> map, String businessDate) {
+		log.info("replacing params - business date {} and {}", businessDate, map);
+
+		Iterator<Map.Entry<String, String>> itr = map.entrySet().iterator();
+		List<String> valueList = new LinkedList<>();
+
+		while (itr.hasNext()) {
+			Map.Entry<String, String> entry = itr.next();
+			valueList.add(entry.getValue());
+		}
+		String finalurl = new String();
+		for (int i = 0; i < valueList.size() - 1; i++) {
+			finalurl = finalurl + "/" + (String) valueList.get(i);
+		}
+		log.info("extracted param url" + finalurl);
+		return finalurl;
+	}
+
+	private Map<String, String> getURlformation(String sourcePathfromDB) {
+		String serviceConfig = null;
+		String sourcePath = null;
+		Map<String, String> sourcepathInfo = null;
+		if (sourcePathfromDB != null) {
+
+			// method to split the url configured from DB
+			Pattern pattern = Pattern.compile("(https?://)([^:^/]*)(:\\d*)?(.*)?");
+			Matcher matcher = pattern.matcher(sourcePathfromDB);
+
+			matcher.find();
+
+			String protocol = matcher.group(1);
+			String domain = matcher.group(2);
+			String port = matcher.group(3);
+
+			sourcePath = matcher.group(4);
+			serviceConfig = protocol + domain + port;
+
+			sourcepathInfo = new LinkedHashMap<>();
+			sourcepathInfo.put("serviceConfig", serviceConfig);
+			sourcepathInfo.put("sourcePath", sourcePath);
+		} else {
+			log.info("No configured service is available for the rest");
+		}
+
+		return sourcepathInfo;
+	}
+
+}
