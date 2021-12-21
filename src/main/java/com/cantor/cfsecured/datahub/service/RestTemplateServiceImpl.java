@@ -97,8 +97,8 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 
 			} else {
 				RestApiResults handler = this.getFileProcessingClass(dataTemplate.getServiceConfig());
-				objArrList = (List<Object>) handler.getRestApiResults(dataTemplate.getTemplateName(), apiResults,
-						businessDate);
+				objArrList = (List<Object>) handler.getRestApiResults(dataTemplate.getTemplateId(), apiResults,
+						businessDate,dataEventId);
 				log.info("size of objects Recieved is not in form of List" + objArrList.size());
 
 			}
@@ -109,13 +109,16 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 				log.info("Got from Rest API for Template id" + dataTemplate.getTemplateName() + " with size of"
 						+ objArrList.size());
 				for (Object obj : objArrList) {
-
+					
 					status = DataPublisherConstants.DB_STATUS_PENDING;
 					statusDescription = "Valid record found as required fields are Present";
-
+					if(dataEventId != null && dataTemplateId !=null) {
 					DataEventTask dataEventTask = createDataEventTask(dataEventId, obj, status, statusDescription);
 					dataEventTaskList.add(dataEventTask);
-
+					}
+					else{
+						throw new RuntimeException("task creation not done as mandatory parameters missed in passed Json " + dataEventId);
+					}
 				}
 			} else {
 				log.info("No records get from Rest API for Template Name" + dataTemplate.getTemplateName()
@@ -124,6 +127,7 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 
 			// publishing to kafka and dataeventtask creation
 			if (dataEventTaskList.size() > 0) {
+				
 				Iterable<DataEventTask> dataEventTaskListInserted = dataEventTaskRepository.saveAll(dataEventTaskList);
 				log.info(" Publishing the content to  KAFKA after getting result from API {} ",
 						(System.currentTimeMillis() - startTime));
@@ -192,6 +196,7 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 		}
 
 	}
+
 
 	private DataEventTask createDataEventTask(Integer eventId, Object obj, String status, String statusDescription) {
 		DataEventTask dataEventTask = new DataEventTask();

@@ -10,6 +10,7 @@ import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
 import com.cantor.cfsecured.datahub.model.BvalPriceSource;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,7 +25,7 @@ public class BvalPricesLoadHandler implements RestApiResults {
 
 	@SuppressWarnings({ "unchecked", "unlikely-arg-type" })
 	@Override
-	public List<Object> getRestApiResults(String templateName, Object apiResults, String businessDate) {
+	public List<Object> getRestApiResults(Integer templateId, Object apiResults, String businessDate,Integer dataEventId) {
 		List<Object> resultSet = Collections.emptyList();
 		ObjectMapper oMapper = new ObjectMapper();
 
@@ -152,14 +153,14 @@ public class BvalPricesLoadHandler implements RestApiResults {
 				}
 				if (bvalPriceSourceList.size() > 0) {
 					resultSet = new ArrayList<Object>();
-					for (int i = 0; i < bvalPriceSourceList.size(); i++) {	
-						try {
-							json = new ObjectMapper().writeValueAsString(bvalPriceSourceList.get(i));
-							resultSet.add(json);
-						} catch (JsonProcessingException e) {
-							// TODO Auto-generated catch block
-							e.printStackTrace();
-						}
+					for (int i = 0; i < bvalPriceSourceList.size(); i++) {
+						JSONObject jsonObj = new JSONObject(bvalPriceSourceList.get(i));
+						jsonObj.put(DataPublisherConstants.JSON_EVENT_ID,
+								String.valueOf(dataEventId != null ? dataEventId : null));
+						jsonObj.put(DataPublisherConstants.JSON_TEMPLATE_ID,
+								String.valueOf(templateId != null ? templateId : null));
+
+						resultSet.add(jsonObj.toString());
 					}
 					log.info("resultSet size" + resultSet.size());
 				}
