@@ -40,44 +40,40 @@ public class BenchMarkRateLoadHandler implements RestApiResults {
 
 			if (ratesMap.size() > 0 && definitionsMap.size() > 0) {
 				benchmarkList = new ArrayList<BenchMarkDetails>();
-				for (Map.Entry<Integer, Object> ratesObj : ratesMap.entrySet()) {
-					Map<String, Object> ratesValueObj = (Map<String, Object>) ratesObj.getValue();
-					BenchMarkDetails benchMarkDetails = null;
-					for (Map.Entry<Integer, Object> defObj : definitionsMap.entrySet()) {
-						{
-							Map<String, Object> defsValueObj = (Map<String, Object>) defObj.getValue();
+				for (Map.Entry<Integer, Object> defObj : definitionsMap.entrySet()) {
+					Map<String, Object> defsValueObj = (Map<String, Object>) defObj.getValue();
+					BenchMarkDetails benchMarkDetails = new BenchMarkDetails();
+					benchMarkDetails.setDefId(defsValueObj.get("id") != null ? (Integer) defsValueObj.get("id") : null);
+					benchMarkDetails.setShortName(
+							defsValueObj.get("shortName") != null ? defsValueObj.get("shortName").toString() : null);
+					benchMarkDetails.setLongName(
+							defsValueObj.get("longName") != null ? defsValueObj.get("longName").toString() : null);
+					benchMarkDetails.setDefActive(
+							defsValueObj.get("active") != null ? defsValueObj.get("active").toString() : null);
+					benchMarkDetails.setCurrency(
+							defsValueObj.get("currency") != null ? defsValueObj.get("currency").toString() : null);
 
-							if ((defsValueObj.get("id") == ratesValueObj.get("benchmarkDefinitionId"))) {
-								benchMarkDetails = new BenchMarkDetails();
-								benchMarkDetails
-										.setBenchmarkDefinitionId(ratesValueObj.get("benchmarkDefinitionId") != null
-												? (Integer) ratesValueObj.get("benchmarkDefinitionId")
-												: null);
-								benchMarkDetails.setShortName(
-										defsValueObj.get("shortName") != null ? defsValueObj.get("shortName").toString()
-												: null);
-								benchMarkDetails.setLongName(
-										defsValueObj.get("longName") != null ? defsValueObj.get("longName").toString()
-												: null);
-								benchMarkDetails.setDefActive(
-										defsValueObj.get("active") != null ? defsValueObj.get("active").toString()
-												: null);
-								benchMarkDetails.setCurrency(
-										defsValueObj.get("currency") != null ? defsValueObj.get("currency").toString()
-												: null);
-								benchMarkDetails.setBusinessDate(ratesValueObj.get("businessDate") != null
-										? ratesValueObj.get("businessDate").toString()
+					Map<String, Object> ratesValueObj = (Map<String, Object>) ratesMap
+							.get(benchMarkDetails.getDefId().toString());
+					if (ratesValueObj != null) {
+						benchMarkDetails.setBusinessDate(
+								ratesValueObj.get("businessDate") != null ? ratesValueObj.get("businessDate").toString()
 										: null);
-								benchMarkDetails.setValue(
-										ratesValueObj.get("value") != null ? (double) ratesValueObj.get("value")
-												: null);
-								benchMarkDetails.setLoadTime(
-										ratesValueObj.get("loadTime") != null ? ratesValueObj.get("loadTime").toString()
-												: null);
-							}
-						}
+						benchMarkDetails.setBenchmarkDefinitionId(ratesValueObj.get("benchmarkDefinitionId") != null
+								? (Integer) ratesValueObj.get("benchmarkDefinitionId")
+								: null);
+						benchMarkDetails.setValue(
+								ratesValueObj.get("value") != null ? (double) ratesValueObj.get("value") : 0.0);
+						benchMarkDetails.setLoadTime(
+								ratesValueObj.get("loadTime") != null ? ratesValueObj.get("loadTime").toString()
+										: null);
+					}
+					else
+					{
+						benchMarkDetails.setBenchmarkDefinitionId(defsValueObj.get("id") != null ? (Integer) defsValueObj.get("id") : null);
 					}
 					benchmarkList.add(benchMarkDetails);
+
 				}
 			}
 
@@ -94,7 +90,7 @@ public class BenchMarkRateLoadHandler implements RestApiResults {
 					resultSet.add(jsonObj.toString());
 				}
 			}
-			log.info("resultSet size" + resultSet.size());
+
 		}
 
 		return resultSet;

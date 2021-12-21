@@ -17,5 +17,6 @@ public class BenchMarkDetails {
 	private String shortName;
 	private double value;
 	private String loadTime; 
+	private Integer defId;
 	
 }
