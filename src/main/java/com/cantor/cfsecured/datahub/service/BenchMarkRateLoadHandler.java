@@ -68,9 +68,11 @@ public class BenchMarkRateLoadHandler implements RestApiResults {
 								ratesValueObj.get("loadTime") != null ? ratesValueObj.get("loadTime").toString()
 										: null);
 					}
+					// since no rate details are available - rate details businessdate we have used to process the data
 					else
 					{
-						benchMarkDetails.setBenchmarkDefinitionId(defsValueObj.get("id") != null ? (Integer) defsValueObj.get("id") : null);
+						benchMarkDetails.setBenchmarkDefinitionId(null);
+						benchMarkDetails.setBusinessDate(null);
 					}
 					benchmarkList.add(benchMarkDetails);
 
