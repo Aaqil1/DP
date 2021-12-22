@@ -36,8 +36,7 @@ public class BenchMarkRateLoadHandler implements RestApiResults {
 			Map<Integer, Object> definitionsMap = (Map<Integer, Object>) resultMap.get("definitions");
 
 			List<BenchMarkDetails> benchmarkList = Collections.emptyList();
-			String json = null;
-
+			
 			if (ratesMap.size() > 0 && definitionsMap.size() > 0) {
 				benchmarkList = new ArrayList<BenchMarkDetails>();
 				for (Map.Entry<Integer, Object> defObj : definitionsMap.entrySet()) {
@@ -68,12 +67,7 @@ public class BenchMarkRateLoadHandler implements RestApiResults {
 								ratesValueObj.get("loadTime") != null ? ratesValueObj.get("loadTime").toString()
 										: null);
 					}
-					// since no rate details are available - rate details businessdate we have used to process the data
-					else
-					{
-						benchMarkDetails.setBenchmarkDefinitionId(null);
-						benchMarkDetails.setBusinessDate(null);
-					}
+					
 					benchmarkList.add(benchMarkDetails);
 
 				}
