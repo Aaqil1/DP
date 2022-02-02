@@ -22,8 +22,15 @@ public class DataEventController {
 	
 	@RequestMapping(value = "/trigger/abf-calculator", method = RequestMethod.GET)
 	public String triggerDailyJob(@RequestParam("BusinessDate") Date businessDate) {
-		log.info("taxlots - triggering abf-calculator job for {}", businessDate);
+		log.info("ABF - triggering abf-calculator job for {}", businessDate);
 		this.dataEventService.createDataEvent("ABF_billing_calculator", businessDate.toLocalDate(), "EOD", null);
+		return "SUCCESS";
+	}
+	
+	@RequestMapping(value = "/trigger/credit-calculator", method = RequestMethod.GET)
+	public String triggerCreditDaily(@RequestParam("BusinessDate") Date businessDate) {
+		log.info("ABF - triggering abf-credit job for {}", businessDate);
+		this.dataEventService.createDataEvent("ABF_credit_calculator", businessDate.toLocalDate(), "EOD", null);
 		return "SUCCESS";
 	}
 }
