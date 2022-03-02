@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
@@ -31,6 +32,8 @@ import lombok.extern.slf4j.Slf4j;
 public class RestTemplateDetailsService {
 
 	private ApiClient apiClient;
+	
+	public static String INFINITE_DATE = "9999-12-31";
 
 	public RestTemplateDetailsService() {
 		this(new ApiClient());
@@ -49,12 +52,16 @@ public class RestTemplateDetailsService {
 		this.apiClient = apiClient;
 	}
 
-	public Object resttemplateDetails(String path, String serviceConfig, HttpMethod httpMethod)
+	public Object resttemplateDetails(String path, String serviceConfig, HttpMethod httpMethod, String token)
 			throws RestClientException {
 		Object postBody = null;
 
 		final MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<String, String>();
 		final HttpHeaders headerParams = new HttpHeaders();
+		
+		if(StringUtils.isNotEmpty(token)) {
+			headerParams.set("Authorization", "Bearer "+token);
+		}
 		final MultiValueMap<String, Object> formParams = new LinkedMultiValueMap<String, Object>();
 
 		final String[] accepts = { "application/json;charset=UTF-8" };
@@ -71,26 +78,33 @@ public class RestTemplateDetailsService {
 	}
 
 	@SuppressWarnings("unchecked")
-	public Object findDetails(String params, String sourcePathfromDB, String businessDate) {
+	public Object findDetails(String params, String sourcePathfromDB, String businessDate, String token) {
 
 		Map<String, String> sourcepathInfo = getURlformation(sourcePathfromDB);
 
-		String extractedparam = null;
+		String extractedparam = "";
 		Map<String, String> map = null;
 		HttpMethod httpMethod = HttpMethod.GET;
-		;
+		
 
-		if (params == null || params.trim().length() == 0) {
+		if ((params == null || params.trim().length() == 0) ) {
 			// no params specified
-			// replace only business date
-			extractedparam = businessDate;
+			// replace only business date if its a valid date
+			if(!INFINITE_DATE.equals(businessDate)) {
+				extractedparam = businessDate;	
+			}
+			
 		} else {
-			try {
-				map = new ObjectMapper().readValue(params, LinkedHashMap.class);
-				extractedparam = dbParamExtraction(map, businessDate);
-			} catch (IOException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
+			
+			if(token == null) {
+				try {
+					
+					map = new ObjectMapper().readValue(params, LinkedHashMap.class);
+					extractedparam = dbParamExtraction(map, businessDate);
+				} catch (IOException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
 			}
 		}
 		if (map != null && map.get("HttpMethod") != null) {
@@ -109,7 +123,7 @@ public class RestTemplateDetailsService {
 		String path = sourcepathInfo.get("sourcePath") + "/" + extractedparam;
 		String serviceConfig = sourcepathInfo.get("serviceConfig");
 
-		return resttemplateDetails(path, serviceConfig, httpMethod);
+		return resttemplateDetails(path, serviceConfig, httpMethod, token);
 	}
 
 	private String dbParamExtraction(Map<String, String> map, String businessDate) {
@@ -147,7 +161,10 @@ public class RestTemplateDetailsService {
 			String port = matcher.group(3);
 
 			sourcePath = matcher.group(4);
-			serviceConfig = protocol + domain + port;
+			serviceConfig = protocol + domain ;
+			if (port != null) {
+				serviceConfig = serviceConfig + port;
+			}
 
 			sourcepathInfo = new LinkedHashMap<>();
 			sourcepathInfo.put("serviceConfig", serviceConfig);

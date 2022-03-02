@@ -5,6 +5,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.cantor.cfsecured.datahub.dao.DataEventRepository;
+import com.cantor.cfsecured.datahub.model.DataEvent;
 import com.cantor.cfsecured.datahub.service.RestTemplateReaderService;
 
 import lombok.extern.slf4j.Slf4j;
@@ -24,11 +25,11 @@ public class RestTemplateScheduler {
 	public void processReadyRestTemplateEvents() {
 		log.info("Entering RestTemplateScheduler {}", System.currentTimeMillis());
 		this.dataEventRepository.getReadyRestTemplateEvents().forEach(dataEvent -> 
-		process(dataEvent.getEventId()));
+		process(dataEvent));
 		log.info("Exiting RestTemplateScheduler {}", System.currentTimeMillis());
 	}
 
-	private void process(Integer dataEventId) {
-		this.restTemplateReaderService.processRestEvents(dataEventId);
+	private void process(DataEvent dataEvent) {
+		this.restTemplateReaderService.processRestEvents(dataEvent);
 	}
 }
