@@ -1,11 +1,13 @@
 package com.cantor.cfsecured.datahub.service;
 
+import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 import java.util.stream.StreamSupport;
 
 import org.apache.kafka.clients.producer.Producer;
@@ -20,9 +22,11 @@ import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
 import com.cantor.cfsecured.datahub.dao.DataEventRepository;
 import com.cantor.cfsecured.datahub.dao.DataEventTaskRepository;
 import com.cantor.cfsecured.datahub.dao.DataTemplateRepository;
+import com.cantor.cfsecured.datahub.model.AccessTokenRequest;
 import com.cantor.cfsecured.datahub.model.DataEvent;
 import com.cantor.cfsecured.datahub.model.DataEventTask;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -44,11 +48,13 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 
 	@Autowired
 	private RestTemplateDetailsService restTemplateDetailsService;
-	
+
 	@Autowired
 	private ApplicationContext applicationContext;
-
 	
+	@Autowired
+	private RestLoginService restLoginService;
+
 	public RestApiResults getFileProcessingClass(String bean) {
 		return (RestApiResults) applicationContext.getBean(bean);
 	}
@@ -57,13 +63,10 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 
 	@SuppressWarnings({ "unchecked" })
 	@Override
-	public void processRestEvents(Integer dataEventId) {
+	public void processRestEvents(DataEvent dataEvent) {
 
-		log.info("processing Rest data event id {}", dataEventId);
+		log.info("processing Rest data event id {}", dataEvent.getEventId());
 		long startTime = System.currentTimeMillis();
-
-		DataEvent dataEvent = this.dataEventRepository.findById(dataEventId)
-				.orElseThrow(() -> new RuntimeException("DataEvent not found with id " + dataEventId));
 
 		// update data event status to PROCESSING
 		dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PROCESSING);
@@ -86,38 +89,43 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 			log.info(" business Date " + businessDate);
 
 			List<Object> objArrList = Collections.emptyList();
+			String token = null;
+			AccessTokenRequest request = checkIfTokenRequired(dataEvent.getParams());
+			if(request != null) {
+				token = restLoginService.login(request);
+			}
 			// calling RestTemplate
 			Object apiResults = restTemplateDetailsService.findDetails(dataEvent.getParams(),
-					dataTemplate.getSourcePath(), businessDate);
+					dataTemplate.getSourcePath(), businessDate, token );
 
-			// checks the type of returned Object from api, if list processing further or routing to interface class
-			if (apiResults != null && apiResults instanceof List<?>) {
+			// checks the type of returned Object from api, if list processing further or
+			// routing to interface class
+			if (apiResults != null) {
+
 				log.info("size of objects Recieved in form of List " + objArrList.size());
-				objArrList = (List<Object>) apiResults;
 
-			} else {
 				RestApiResults handler = this.getFileProcessingClass(dataTemplate.getServiceConfig());
 				objArrList = (List<Object>) handler.getRestApiResults(dataTemplate.getTemplateId(), apiResults,
-						businessDate,dataEventId);
-				log.info("size of objects Recieved is not in form of List" + objArrList.size());
+						businessDate, dataEvent.getEventId());
 
 			}
-
 			// processing the api results
 			if (objArrList.size() > 0) {
 
 				log.info("Got from Rest API for Template id" + dataTemplate.getTemplateName() + " with size of"
 						+ objArrList.size());
 				for (Object obj : objArrList) {
-					
-					status = DataPublisherConstants.DB_STATUS_PENDING;
+
+					status = DataPublisherConstants.DB_STATUS_PUBLISHED;
 					statusDescription = "Valid record found as required fields are Present";
-					if(dataEventId != null && dataTemplateId !=null) {
-					DataEventTask dataEventTask = createDataEventTask(dataEventId, obj, status, statusDescription);
-					dataEventTaskList.add(dataEventTask);
-					}
-					else{
-						throw new RuntimeException("task creation not done as mandatory parameters missed in passed Json " + dataEventId);
+					if (dataEvent.getEventId() != null && dataTemplateId != null) {
+						DataEventTask dataEventTask = createDataEventTask(dataEvent.getEventId(), obj, status,
+								statusDescription);
+						dataEventTaskList.add(dataEventTask);
+					} else {
+						throw new RuntimeException(
+								"task creation not done as mandatory parameters missed in passed Json "
+										+ dataEvent.getEventId());
 					}
 				}
 			} else {
@@ -127,7 +135,7 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 
 			// publishing to kafka and dataeventtask creation
 			if (dataEventTaskList.size() > 0) {
-				
+
 				Iterable<DataEventTask> dataEventTaskListInserted = dataEventTaskRepository.saveAll(dataEventTaskList);
 				log.info(" Publishing the content to  KAFKA after getting result from API {} ",
 						(System.currentTimeMillis() - startTime));
@@ -140,7 +148,6 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 								String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
 								kafkaPublisherService.sendMsgToKafka(producer, dataTemplate.getDistributionInfo(),
 										updatedJson);
-								dataEventTask.setStatus(DataPublisherConstants.DB_STATUS_PUBLISHED);
 								dataEventTask.setStatusDescription("Valid Record - Published");
 								dataEventTask.setLastModifiedTime(new Date(System.currentTimeMillis()));
 								dataEventTaskRepository.save(dataEventTask);
@@ -155,7 +162,7 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 
 				// updating dataevent status
 				dataEvent.setStatusDescription("Got REST API Results " + dataTemplate.getSourceName()
-				+ " and TemplatedId " + dataTemplate.getTemplateId() + " tasks published");
+						+ " and TemplatedId " + dataTemplate.getTemplateId() + " tasks published");
 				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PUBLISHED);
 
 			} else {
@@ -197,6 +204,26 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 
 	}
 
+	private AccessTokenRequest checkIfTokenRequired(String params) {
+		
+		AccessTokenRequest request = null;
+		
+		try {
+			Map<String, String> map = new ObjectMapper().readValue(params, LinkedHashMap.class);
+			if(map.get("tokenRequired") != null ) {
+				request = new AccessTokenRequest();
+				request.setTokenRequired(Boolean.TRUE);
+				request.setPassword(map.get("password"));
+				request.setUserName(map.get("userName"));
+				request.setSignInUrl(map.get("signInUrl"));
+			}
+			
+		} catch (IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		return request;
+	}
 
 	private DataEventTask createDataEventTask(Integer eventId, Object obj, String status, String statusDescription) {
 		DataEventTask dataEventTask = new DataEventTask();
