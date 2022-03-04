@@ -207,20 +207,21 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 	private AccessTokenRequest checkIfTokenRequired(String params) {
 		
 		AccessTokenRequest request = null;
-		
-		try {
-			Map<String, String> map = new ObjectMapper().readValue(params, LinkedHashMap.class);
-			if(map.get("tokenRequired") != null ) {
-				request = new AccessTokenRequest();
-				request.setTokenRequired(Boolean.TRUE);
-				request.setPassword(map.get("password"));
-				request.setUserName(map.get("userName"));
-				request.setSignInUrl(map.get("signInUrl"));
+		if(params !=null ) {
+			try {
+				Map<String, String> map = new ObjectMapper().readValue(params, LinkedHashMap.class);
+				if(map.get("tokenRequired") != null ) {
+					request = new AccessTokenRequest();
+					request.setTokenRequired(Boolean.TRUE);
+					request.setPassword(map.get("password"));
+					request.setUserName(map.get("userName"));
+					request.setSignInUrl(map.get("signInUrl"));
+				}
+				
+			} catch (IOException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
 			}
-			
-		} catch (IOException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
 		}
 		return request;
 	}
