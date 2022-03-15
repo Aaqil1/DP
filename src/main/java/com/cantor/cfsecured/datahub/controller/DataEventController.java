@@ -1,7 +1,12 @@
 package com.cantor.cfsecured.datahub.controller;
 
 import java.sql.Date;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -9,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.cantor.cfsecured.datahub.service.DataEventService;
+import com.cantor.cfsecured.datahub.utils.DateUtils;
+import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -21,9 +28,30 @@ public class DataEventController {
 	private DataEventService dataEventService;
 	
 	@RequestMapping(value = "/trigger/abf-calculator", method = RequestMethod.GET)
-	public String triggerDailyJob(@RequestParam("BusinessDate") Date businessDate) {
-		log.info("ABF - triggering abf-calculator job for {}", businessDate);
-		this.dataEventService.createDataEvent("ABF_billing_calculator", businessDate.toLocalDate(), "EOD", null);
+	public String triggerDailyJob(@RequestParam("BusinessDate") Date businessDate,
+			@RequestParam(required = false) String accountNumber,
+			@RequestParam(required = false) boolean isMTd) {
+		
+		log.info("ABF - triggering abf-calculator job for {} with MTD flag as  {}", businessDate, isMTd );
+		String params = null;
+		
+		if(StringUtils.isNotEmpty(accountNumber)) {
+			Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
+			paramMap.put("AcctNbr", accountNumber);
+			params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+		}
+		
+		if (isMTd) {
+			
+			String paramsMap = params;
+			LocalDate startDate =	businessDate.toLocalDate().withDayOfMonth(1);
+			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate, businessDate.toLocalDate());
+			dateRange.stream().forEach(date ->
+				this.dataEventService.createDataEvent("ABF_billing_calculator", date, "EOD", paramsMap));
+			
+		}else {
+			this.dataEventService.createDataEvent("ABF_billing_calculator", businessDate.toLocalDate(), "EOD", params);
+		}
 		return "SUCCESS";
 	}
 	
