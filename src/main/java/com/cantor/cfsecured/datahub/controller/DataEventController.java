@@ -56,9 +56,29 @@ public class DataEventController {
 	}
 	
 	@RequestMapping(value = "/trigger/credit-calculator", method = RequestMethod.GET)
-	public String triggerCreditDaily(@RequestParam("BusinessDate") Date businessDate) {
+	public String triggerCreditDaily(@RequestParam("BusinessDate") Date businessDate,
+			@RequestParam(required = false) String accountNumber,
+			@RequestParam(required = false) boolean isMTd) {
 		log.info("ABF - triggering abf-credit job for {}", businessDate);
-		this.dataEventService.createDataEvent("ABF_credit_calculator", businessDate.toLocalDate(), "EOD", null);
+		
+		String params = null;
+		
+		if(StringUtils.isNotEmpty(accountNumber)) {
+			Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
+			paramMap.put("AcctNbr", accountNumber);
+			params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+		}if (isMTd) {
+			
+			String paramsMap = params;
+			LocalDate startDate =	businessDate.toLocalDate().withDayOfMonth(1);
+			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate, businessDate.toLocalDate());
+			dateRange.stream().forEach(date ->
+				this.dataEventService.createDataEvent("ABF_credit_calculator", date, "EOD", paramsMap));
+			
+		}else {
+		
+			this.dataEventService.createDataEvent("ABF_credit_calculator", businessDate.toLocalDate(), "EOD", params);
+		}
 		return "SUCCESS";
 	}
 }
