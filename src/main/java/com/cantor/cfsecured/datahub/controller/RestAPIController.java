@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.cantor.cfsecured.datahub.service.DataEventService;
+import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -58,7 +59,7 @@ public class RestAPIController {
 		paramMap.put("PriceType", priceType);
 		paramMap.put("SubscriberCode", subscriberCode);
 		paramMap.put("HttpMethod", RequestMethod.POST);
-		String params = getUpdatedParamsJson(paramMap);
+		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
 		if (params != null) {
 			this.dataEventService.createDataEvent("LoadBvalPriceDetails", priceDate.toLocalDate(), "EOD", params);
 		}
@@ -76,25 +77,10 @@ public class RestAPIController {
 		paramMap.put("userName", spacAccessUserid);
 		paramMap.put("HttpMethod", RequestMethod.POST);
 		
-		String params = getUpdatedParamsJson(paramMap);
+		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
 		this.dataEventService.createDataEvent("SpacDataPull", businessDate.toLocalDate(), "EOD", params);
 		return "SUCCESS";
 	}
 
-	private String getUpdatedParamsJson(Map<String, Object> paramMap) {
-		log.info("paramMap" + paramMap.toString());
-		String jsonObj = null;
-		if (paramMap.size() > 0) {
 
-			try {
-				jsonObj = new ObjectMapper().writeValueAsString(paramMap);
-				log.info("params JSON1  -> {}", jsonObj.toString());
-			} catch (JsonProcessingException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-
-		}
-		return jsonObj;
-	}
 }

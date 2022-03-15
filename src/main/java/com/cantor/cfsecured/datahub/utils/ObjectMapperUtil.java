@@ -2,12 +2,17 @@ package com.cantor.cfsecured.datahub.utils;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Map;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 public final class ObjectMapperUtil {
 
 	private static ObjectMapper objectMapper;
@@ -38,4 +43,20 @@ public final class ObjectMapperUtil {
 		return mapper;
 	}
 
+	public static String getUpdatedParamsJson(Map<String, Object> paramMap) {
+		log.info("paramMap" + paramMap.toString());
+		String jsonObj = null;
+		if (paramMap.size() > 0) {
+
+			try {
+				jsonObj = new ObjectMapper().writeValueAsString(paramMap);
+				log.info("params JSON1  -> {}", jsonObj.toString());
+			} catch (JsonProcessingException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+
+		}
+		return jsonObj;
+	}
 }
