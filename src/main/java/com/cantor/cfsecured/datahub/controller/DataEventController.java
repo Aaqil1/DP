@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.cantor.cfsecured.datahub.constants.Constants;
 import com.cantor.cfsecured.datahub.service.DataEventService;
 import com.cantor.cfsecured.datahub.utils.DateUtils;
 import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
@@ -33,21 +34,21 @@ public class DataEventController {
 			@RequestParam(required = false) boolean isMTd) {
 		
 		log.info("ABF - triggering abf-calculator job for {} with MTD flag as  {}", businessDate, isMTd );
-		String params = null;
 		
-		if(StringUtils.isNotEmpty(accountNumber)) {
-			Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
-			paramMap.put("AcctNbr", accountNumber);
-			params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+		if(StringUtils.isEmpty(accountNumber)) {
+			accountNumber = Constants.ALL;
 		}
 		
+		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
+		paramMap.put("AcctNbr", accountNumber);
+		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+		
 		if (isMTd) {
-			
-			String paramsMap = params;
+		
 			LocalDate startDate =	businessDate.toLocalDate().withDayOfMonth(1);
 			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate, businessDate.toLocalDate());
 			dateRange.stream().forEach(date ->
-				this.dataEventService.createDataEvent("ABF_billing_calculator", date, "EOD", paramsMap));
+				this.dataEventService.createDataEvent("ABF_billing_calculator", date, "EOD", params));
 			
 		}else {
 			this.dataEventService.createDataEvent("ABF_billing_calculator", businessDate.toLocalDate(), "EOD", params);
@@ -61,19 +62,22 @@ public class DataEventController {
 			@RequestParam(required = false) boolean isMTd) {
 		log.info("ABF - triggering abf-credit job for {}", businessDate);
 		
-		String params = null;
 		
-		if(StringUtils.isNotEmpty(accountNumber)) {
-			Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
-			paramMap.put("AcctNbr", accountNumber);
-			params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
-		}if (isMTd) {
+		if(StringUtils.isEmpty(accountNumber)) {
+			accountNumber = Constants.ALL;
+		}
+		
+		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
+		paramMap.put("AcctNbr", accountNumber);
+		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+		
+		if (isMTd) {
 			
-			String paramsMap = params;
+			
 			LocalDate startDate =	businessDate.toLocalDate().withDayOfMonth(1);
 			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate, businessDate.toLocalDate());
 			dateRange.stream().forEach(date ->
-				this.dataEventService.createDataEvent("ABF_credit_calculator", date, "EOD", paramsMap));
+				this.dataEventService.createDataEvent("ABF_credit_calculator", date, "EOD", params));
 			
 		}else {
 		
