@@ -1,5 +1,7 @@
 package com.cantor.cfsecured.datahub.model;
 
+import java.time.LocalTime;
+
 import lombok.Data;
 
 
@@ -40,5 +42,6 @@ public class SpacShares {
     private String underwriterRanking;
     private String sectorRanking;
     private Long remainingShareCount;
+    private String currentTerminalDate;
 
 }

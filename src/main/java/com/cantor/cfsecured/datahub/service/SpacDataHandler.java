@@ -95,6 +95,7 @@ public class SpacDataHandler implements RestApiResults {
 		spac.setRemainingShareCount(share.get("remaining_share_count") != null
 				? Long.valueOf(String.valueOf(share.get("remaining_share_count")))
 				: null);
+		spac.setCurrentTerminalDate(String.valueOf(share.get("current_terminal_date")));
 
 		return getJsonData(spac, dataEventId, templateId);
 
