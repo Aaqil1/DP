@@ -80,6 +80,25 @@ public class ReprocessorServiceImpl implements ReprocessorService{
 		
 		return reprocessScheduled;
 	}
+	
+	@Override
+	public void performReprocessingByPriority(Date businessDate,Date toDate, String acctNbr, String productId) {
+		String templateName = Constants.YTD_REPROCESS_BY_PRIORITY;
+		
+		DataEventParameters parameters = createEventParameters(acctNbr, productId);
+		String json = createJsonParameters(parameters);
+		
+		if(toDate == null ) {
+			toDate = dateRepository.findLastBusinessDate();
+		}
+		
+		prepareDataForReprocessing(businessDate,toDate, parameters.getAccountNumber(), parameters.getProductId());
+		
+		DataTemplate dataTemplate = dataTemplateService.findDataTemplateByName(templateName);
+		dataEventService.createDataEventForDateRange(dataTemplate.getTemplateId(),
+				dataTemplate.getTemplateName(), businessDate.toLocalDate(), toDate.toLocalDate(), json);
+			
+	}
 
 
 	private String getTemplateBasedOnAccountActivity(Date businessDate, Date toDate, String templateName,

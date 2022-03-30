@@ -161,6 +161,22 @@ public class TaxlotController {
 		
 		return message;
 	}
+	
+	@RequestMapping(value = "/trigger/reprocessByPriority", method = RequestMethod.GET)
+	public String reprocessByTransactionPriority(@RequestParam("fromDate") Date fromDate,
+			@RequestParam("toDate") Date toDate,
+			@RequestParam("AcctNbr") String acctNbr, @RequestParam("ProductId") String productId) {
+
+		log.info("taxlots - reprocess YTD job based on prirority for {}", fromDate);
+		
+		reprocessorService.performReprocessingByPriority(fromDate, toDate, acctNbr, productId);	
+		
+		String message = "SUCCESS";
+		
+		
+		return message;
+	}
+
 
 	
 	
