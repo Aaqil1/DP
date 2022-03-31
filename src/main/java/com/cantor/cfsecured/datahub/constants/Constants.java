@@ -28,6 +28,8 @@ public final class Constants {
 	public static final String YTD_JOB_REPROCESS_NO_HFT = "YTD_JOB_ReProcess_NO_HFT";
 	public static final String YTD_JOB_REPROCESS_NO_FCT = "YTD_JOB_ReProcess_NO_FCT";
 	
+	public static final String YTD_REPROCESS_BY_PRIORITY = "YTD_JOB_ReProc_Tran_Prio";
+	
 	public static final String EOD = "EOD";
 	
 	public static final String FAILED = "Failed";
