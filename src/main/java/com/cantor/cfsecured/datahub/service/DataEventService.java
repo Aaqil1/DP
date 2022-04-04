@@ -1,6 +1,7 @@
 package com.cantor.cfsecured.datahub.service;
 
 import java.time.LocalDate;
+import java.util.Date;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -28,4 +29,6 @@ public interface DataEventService {
 	
 	void createDataEventForDateRange(@NonNull Integer templateId,@NonNull String templateName,
 			@NonNull LocalDate fromDate,@NonNull LocalDate toDate,String params);
+	
+	boolean checkIfProcessingForValidDate(Date date) ;
 }

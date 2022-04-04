@@ -138,7 +138,9 @@ public class TaxlotController {
 	@RequestMapping(value = "/trigger/dtd", method = RequestMethod.GET)
 	public String triggerDailyJob(@RequestParam("BusinessDate") Date businessDate) {
 		log.info("taxlots - triggering DTD job for {}", businessDate);
-		this.dataEventService.createDataEvent("DTD_JOB", businessDate.toLocalDate(), "EOD", null);
+		if(dataEventService.checkIfProcessingForValidDate(businessDate)) {
+			this.dataEventService.createDataEvent("DTD_JOB", businessDate.toLocalDate(), "EOD", null);
+		}
 		return "SUCCESS";
 	}
 	
