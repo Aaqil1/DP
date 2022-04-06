@@ -60,8 +60,8 @@ public class SpacDataHandler implements RestApiResults {
 		spac.setTargetGeography(getStringValue(share.get("target_geography")));
 		spac.setTargetIndustry(getStringValue(share.get("target_industry")));
 		spac.setTargetSubSector(getStringValue(share.get("target_sub_sector")));
-		spac.setInitialSpacExpiration(String.valueOf(share.get("initial_spac_expiration")));
-		spac.setSpacExtended(String.valueOf(share.get("spac_extended")));
+		spac.setInitialSpacExpiration(getDateStringValue(share.get("initial_spac_expiration")));
+		spac.setSpacExtended(getStringValue(share.get("spac_extended")));
 		spac.setLastReportedCitDate(getDateStringValue(share.get("last_reported_cit_date")));
 		spac.setLastReportedCitPerShare(getDoubleValue(share.get("last_reported_cit_per_share")));
 		spac.setCitThroughToday(getDoubleValue(share.get("cit_through_today")));
@@ -70,8 +70,8 @@ public class SpacDataHandler implements RestApiResults {
 		spac.setTickerPriceRight(getDoubleValue(share.get("ticker_price_right")));
 		spac.setTickerPriceUnit(getDoubleValue(share.get("ticker_price_unit")));
 		spac.setTickerPriceWarrant(getDoubleValue(share.get("ticker_price_warrant")));
-		spac.setUnderwriterRanking(String.valueOf(share.get("underwriter_ranking")));
-		spac.setSectorRanking(String.valueOf(share.get("sector_ranking")));
+		spac.setUnderwriterRanking(getStringValue(share.get("underwriter_ranking")));
+		spac.setSectorRanking(getStringValue(share.get("sector_ranking")));
 		spac.setRemainingShareCount(getLongValue(share.get("remaining_share_count")));
 		spac.setCurrentTerminalDate(getDateStringValue(share.get("current_terminal_date")));
 
