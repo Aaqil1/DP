@@ -7,6 +7,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import com.cantor.cfsecured.datahub.constants.Constants;
 import com.cantor.cfsecured.datahub.dao.BuisnessDateRepository;
 import com.cantor.cfsecured.datahub.dao.DataEventRepository;
 import com.cantor.cfsecured.datahub.model.DataEvent;
@@ -117,8 +118,10 @@ public class DataEventServiceImpl implements DataEventService {
 	public boolean checkIfProcessingForValidDate(java.util.Date date) {
 		
 		boolean isValidDate = Boolean.TRUE;
+		
+		String currentDate = businessDateRepository.findByActiveNd(Constants.ACTIVE_FLAG);
 		String businessDate = businessDateRepository
-				.getPreviousDate(DateUtils.getFormattedDateString(date, DATE_FORMAT_CALENDAR));
+				.getPreviousDate(currentDate);
 		
 		java.util.Date previousDate = DateUtils.getFormattedDate(businessDate, DATE_FORMAT_CALENDAR);
 		

@@ -37,4 +37,6 @@ public final class Constants {
 	
 	public static final String ALL = "ALL";
 	
+	public static final String ACTIVE_FLAG = "Y";
+	
 }

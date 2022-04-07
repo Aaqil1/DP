@@ -138,11 +138,31 @@ public class TaxlotController {
 	@RequestMapping(value = "/trigger/dtd", method = RequestMethod.GET)
 	public String triggerDailyJob(@RequestParam("BusinessDate") Date businessDate) {
 		log.info("taxlots - triggering DTD job for {}", businessDate);
-		if(dataEventService.checkIfProcessingForValidDate(businessDate)) {
+		
+		boolean validDate = dataEventService.checkIfProcessingForValidDate(businessDate);
+		String message = "SUCCESS";
+		if(validDate) {
 			this.dataEventService.createDataEvent("DTD_JOB", businessDate.toLocalDate(), "EOD", null);
+		}else {
+			message  = " Cannot process older dates ; use the alternative api";
 		}
-		return "SUCCESS";
+		
+		
+		return message;
 	}
+	
+	
+	@RequestMapping(value = "/trigger/dtdPrevious", method = RequestMethod.GET)
+	public String triggerPreviousDayJob(@RequestParam("BusinessDate") Date businessDate) {
+		log.info("taxlots - triggering DTD job for {}", businessDate);
+		
+		String message = "SUCCESS";
+		this.dataEventService.createDataEvent("DTD_JOB", businessDate.toLocalDate(), "EOD", null);
+	
+		
+		return message;
+	}
+	
 	
 	@RequestMapping(value = "/trigger/reprocess", method = RequestMethod.GET)
 	public String triggerReprocessJob(@RequestParam("fromDate") Date fromDate,
