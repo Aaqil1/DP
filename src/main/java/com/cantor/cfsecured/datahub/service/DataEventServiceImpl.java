@@ -7,9 +7,12 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import com.cantor.cfsecured.datahub.constants.Constants;
+import com.cantor.cfsecured.datahub.dao.BuisnessDateRepository;
 import com.cantor.cfsecured.datahub.dao.DataEventRepository;
 import com.cantor.cfsecured.datahub.model.DataEvent;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
+import com.cantor.cfsecured.datahub.utils.DateUtils;
 
 import lombok.NonNull;
 
@@ -21,6 +24,12 @@ public class DataEventServiceImpl implements DataEventService {
 
 	@Autowired
 	private DataTemplateService dataTemplateService;
+	
+	@Autowired
+	private BuisnessDateRepository businessDateRepository;
+	
+	
+	public static final String DATE_FORMAT_CALENDAR = "yyyy-MM-dd";
 
 	@Override
 	public DataEvent createDataEvent(@NonNull String templateName,
@@ -104,5 +113,25 @@ public class DataEventServiceImpl implements DataEventService {
 		 dataEventRepository.createDataEventForDateRange( templateId, templateName, 
 				 params, fromDate,  toDate);
 	}
+
+	@Override
+	public boolean checkIfProcessingForValidDate(java.util.Date date) {
+		
+		boolean isValidDate = Boolean.TRUE;
+		
+		String currentDate = businessDateRepository.findByActiveNd(Constants.ACTIVE_FLAG);
+		String businessDate = businessDateRepository
+				.getPreviousDate(currentDate);
+		
+		java.util.Date previousDate = DateUtils.getFormattedDate(businessDate, DATE_FORMAT_CALENDAR);
+		
+		if(date.compareTo(previousDate) <0 ) {
+			isValidDate = Boolean.FALSE;
+		}
+		
+		
+		return isValidDate;
+	}
+
 
 }
