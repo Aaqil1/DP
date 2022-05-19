@@ -74,7 +74,8 @@ dependencies {
 	// https://mvnrepository.com/artifact/commons-io/commons-io
 	compile group: 'commons-io', name: 'commons-io', version: '2.6'
 	compile group: 'org.apache.poi', name: 'poi', version: '3.17'
-	compile files('libs/ReportingCommonLib.jar')
+	compile files("libs/ReportingCommonLib.jar")
+	  compile files('libs/jconn4-7.0.jar')
 	compile("com.github.ben-manes.caffeine:caffeine:2.6.2")
 	compile group: 'com.zaxxer', name: 'HikariCP-java7', version: '2.4.13'
 
