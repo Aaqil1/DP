@@ -85,4 +85,19 @@ public class DataEventController {
 		}
 		return "SUCCESS";
 	}
+	
+	
+	@RequestMapping(value = "/trigger/dividendAccrual", method = RequestMethod.GET)
+	public String triggerDividendAccrualJob(@RequestParam("BusinessDate") Date businessDate) {
+		
+		log.info("Dividend Accrual - triggering job for {}", businessDate );
+		
+		this.dataEventService.createDataEvent("DividendAccrualDataLoad", businessDate.toLocalDate(), "EOD", "");
+		
+		return "SUCCESS";
+	}
+	
+	
+	
+	
 }
