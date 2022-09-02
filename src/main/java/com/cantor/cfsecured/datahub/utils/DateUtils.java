@@ -19,7 +19,7 @@ public class DateUtils {
 	public static List<LocalDate> getDatesBetween(LocalDate startDate, LocalDate endDate) {
 
 		long numOfDaysBetween = ChronoUnit.DAYS.between(startDate, endDate);
-		return IntStream.iterate(0, i -> i + 1).limit(numOfDaysBetween).mapToObj(i -> startDate.plusDays(i))
+		return IntStream.iterate(0, i -> i + 1).limit(numOfDaysBetween + 1).mapToObj(i -> startDate.plusDays(i))
 				.collect(Collectors.toList());
 	}
 	
