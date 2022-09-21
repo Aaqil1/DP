@@ -53,27 +53,7 @@ public class DataHubPublisherApplication implements CommandLineRunner {
 		
 	}
 
-	private void startFileWatcher() {
-		Iterable<DataTemplate> dataTemplates = dataTemplateService.getAllDataTemplates();
-		Iterator<DataTemplate> itr = dataTemplates.iterator();
-		Set<String> fileWatchDir = new HashSet<>();
-		while(itr.hasNext()) {
-			DataTemplate dataTemplate = itr.next();
-			fileWatchDir.add(dataTemplate.getSourcePath());
-		}
-		log.info("size of source path list {}",fileWatchDir.toString());
-		Iterator<String> watchItr = fileWatchDir.iterator();
-		while(watchItr.hasNext()) {
-			String sourcePath = watchItr.next();
-			log.info("sourcePath {}",sourcePath);
-			try {
-				fileWatcher.execute(sourcePath);
-			} catch(Exception ex) {
-				log.error("Exception while starting the file watcher for sourcePath {}", sourcePath);
-				ex.printStackTrace();
-			}
-		}
-	}
+
 	
 	/* @Bean(name="fileReaderTaskExecutor")
 	 public ThreadPoolTaskExecutor taskExecutor() {
