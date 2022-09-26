@@ -71,15 +71,7 @@ public class CustomFileWatcher {
 				
 				@Override
 				public boolean accept(File dir, String name) { 
-					
-					boolean matchingFile = false;
-					 for (String pattern : validFiles) {
-						 if(name.matches(pattern)) {
-							 matchingFile = true;
-						 }
-					 } ;
-					 
-					 return matchingFile;
+					return validFiles.stream().anyMatch(name::startsWith) ;
 				}
 			});
 			
