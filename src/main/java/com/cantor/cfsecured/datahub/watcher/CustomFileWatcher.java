@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import com.cantor.cfsecured.datahub.AsyncExecutionConfig;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
@@ -71,7 +72,11 @@ public class CustomFileWatcher {
 				
 				@Override
 				public boolean accept(File dir, String name) { 
-					return validFiles.stream().anyMatch(name::startsWith) ;
+	
+					String matchFile = validFiles.stream().filter(fileExp -> name.matches(fileExp)).findAny().orElse(null);
+					String fileNameBegins = validFiles.stream().filter(fileExp -> name.startsWith(fileExp)).findAny().orElse(null);
+				//	return validFiles.stream().anyMatch(name::startsWith) ;
+					return matchFile != null ||fileNameBegins != null;
 				}
 			});
 			
