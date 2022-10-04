@@ -26,7 +26,6 @@ public class RestTemplateScheduler {
 		log.info("Entering RestTemplateScheduler {}", System.currentTimeMillis());
 		this.dataEventRepository.getReadyRestTemplateEvents().forEach(dataEvent -> 
 		process(dataEvent));
-		log.info("Exiting RestTemplateScheduler {}", System.currentTimeMillis());
 	}
 
 	private void process(DataEvent dataEvent) {

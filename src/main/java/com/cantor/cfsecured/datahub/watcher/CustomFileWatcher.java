@@ -66,7 +66,6 @@ public class CustomFileWatcher {
 		try {
 			dbSrcPath =  Paths.get(sourcePath);
 			path = Paths.get(dbSrcPath.toUri());
-			log.info("path to netwrok Drive {}",path.toString());
 			File sharedFolder = path.toFile();
 			File[] files = sharedFolder.listFiles(new FilenameFilter() {
 				
@@ -78,8 +77,6 @@ public class CustomFileWatcher {
 			
 			
 			if(files != null  && files.length > 0) {
-				log.info("size of files {}", files.length);
-				
 				Arrays.sort(files, LastModifiedFileComparator.LASTMODIFIED_COMPARATOR);
 				
 				Stream<File> stream = Stream.of(files);
@@ -87,7 +84,6 @@ public class CustomFileWatcher {
 					if ( !processingFilesSet.contains(file.getName()) && checkIfFileCopied(file)) {
 						DataTemplate dataTemplate = prepareFileProcessingData(dataTemplates, file.getName());
 						if(dataTemplate != null) {
-								log.info("file Name in INNER for loop {}", file.getName());
 								boolean isFileAlreadyProcessed = fileProcessingService.isFileAlreadyProcessed(dataTemplate.getTemplateId(), file.getName());
 								if(!isFileAlreadyProcessed) {
 									processingFilesSet.add(file.getName());
@@ -115,8 +111,6 @@ public class CustomFileWatcher {
 			} else {
 				log.info("No files found at this moment in Network drive ");
 			}
-			log.info("Exiting execute Method of CustomFileWatcher ");
-			
 			if (asyncExecutionConfig.getAsyncExecutor() instanceof ThreadPoolTaskExecutor) {
 				ThreadPoolTaskExecutor executor = (ThreadPoolTaskExecutor) asyncExecutionConfig.getAsyncExecutor();
 				log.info(" CF Executor active count -----> {} ", executor.getActiveCount() + ":" + executor.getPoolSize());

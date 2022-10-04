@@ -128,9 +128,7 @@ public class DataBaseReader extends IDataReader {
 					isRecordsPresent = Boolean.TRUE;
 				}
 				if(isRecordsPresent) {
-					kafkaPublisherService.flushData(producer);
-					log.info("Flush all data on the topic ");
-					
+					kafkaPublisherService.flushData(producer);			
 				}
 				kafkaPublisherService.closeProducer(producer);
 				

@@ -86,8 +86,7 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 		try {
 
 			String businessDate = DATE_FORMAT.format(dataEvent.getBusinessDate());
-			log.info(" business Date " + businessDate);
-
+		
 			List<Object> objArrList = Collections.emptyList();
 			String token = null;
 			AccessTokenRequest request = checkIfTokenRequired(dataEvent.getParams());
@@ -155,7 +154,6 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 							});
 
 					kafkaPublisherService.flushData(producer);
-					log.info("Flush all data on the topic ");
 					kafkaPublisherService.closeProducer(producer);
 
 				}
@@ -173,9 +171,7 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
 
 			}
-		} catch (
-
-		Exception e) {
+		} catch (Exception e) {
 			dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
 			String description = e.getMessage();
 			if (description != null && description.length() > 150) {
