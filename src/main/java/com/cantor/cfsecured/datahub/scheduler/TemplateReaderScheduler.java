@@ -64,7 +64,6 @@ public class TemplateReaderScheduler {
 		Iterator<String> watchItr = fileWatchDir.iterator();
 		while (watchItr.hasNext()) {
 			String sourcePath = watchItr.next();
-			log.info("sourcePath {}", sourcePath);
 			try {
 				customFileWatcher.execute(sourcePath);
 

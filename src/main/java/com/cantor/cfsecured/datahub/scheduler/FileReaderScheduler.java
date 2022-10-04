@@ -28,7 +28,6 @@ public class FileReaderScheduler extends IDataReader {
 	
 	@Async
 	public void processFile(DataTemplate dataTemplate, File fileName) {
-		log.info("Entering processFile method ");
 		if(fileName != null) {
 			log.info("Current file getting processed is -> {}" , fileName.getAbsolutePath());
 			
@@ -37,9 +36,7 @@ public class FileReaderScheduler extends IDataReader {
 		} else {
 			log.info("No files found to Process");
 		}
-		
-		log.info("Exiting processFile method ");
-		
+			
 		if (asyncExecutionConfig.getAsyncExecutor() instanceof ThreadPoolTaskExecutor) {
 			ThreadPoolTaskExecutor executor = (ThreadPoolTaskExecutor) asyncExecutionConfig.getAsyncExecutor();
 			log.info(" FR Executor active count -----> {} ", executor.getActiveCount() + ":" + executor.getPoolSize());

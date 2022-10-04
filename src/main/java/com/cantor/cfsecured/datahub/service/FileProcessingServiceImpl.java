@@ -115,9 +115,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 
 	@Override
 	public void readFile(File latestFile, DataTemplate dataTemplate) {
-
-		log.info("Entering method readFile");
-		
+	
 		final CSVParser parser;
 		
 		boolean isEtfFile = latestFile.getName().contains("ETF");
@@ -176,11 +174,9 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				dataEvent.setStatusDescription(statusDescription);
 				dataEvent.setTimeTotal(endTime - startTime);
 				save(dataEvent);
-				log.info("Exiting method readFile");
 				return;
 
 			} else if (isEtfFile) {
-				log.info(" ETF -- No Templated Fields found for given template Id {}", dataTemplate.getTemplateId());
 				// code to populated the record with status=Failed
 				status = DataPublisherConstants.DB_STATUS_PROCESSING;
 				statusDescription = "No Templated Fields found for given template Id " + dataTemplate.getTemplateId();
@@ -190,8 +186,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				dataEvent.setStatusDescription(statusDescription);
 				dataEvent.setTimeTotal(endTime - startTime);
 				save(dataEvent);
-				log.info("Exiting method readFile");
-
 			}
 			int index = latestFile.getName().lastIndexOf('.');
 			boolean isValidFileExt = dataTemplate.getSourceType()
@@ -223,7 +217,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 					counter = readNonETFFile( dataTemplate, csvReader, persistedObj,
 							 dataEventTaskList,  templateFields);
 				}
-				
+				log.info(" {} Number of records are read in the {} file , ",(counter-1), latestFile.getName());
 				Iterable<DataEventTask> dataEventTaskListInserted =  dataEventTaskRepository.saveAll(dataEventTaskList);
 				log.info(" Publishing the file content to  KAFKA after file reading for {} ",(System.currentTimeMillis()- startTime));
 				
@@ -307,14 +301,12 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		if (fileReadingSuccessful) {
 			// move the file to Archive directory, After successful reading.
 			Path path = getDestinationDirPath(dataTemplate.getSourcePath(), FILE_ARCHIVE_FOLDER_NAME);
-			log.info("new Archive directory path {}", path);
 			moveFile(latestFile, path);
 			deleteFile(latestFile);
 		}
 		if (errorReadingFile) {
 			// move valid extension file to error directory, if the file reading is failed.
 			Path path = getDestinationDirPath(dataTemplate.getSourcePath(), ERROR_FILE_FOLDER_NAME);
-			log.info("new Error directory path {}", path);
 			moveFile(latestFile, path);
 			deleteFile(latestFile);
 		}
@@ -353,7 +345,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			}
 		
 			if (isValidRecord) {
-				log.info("Valid record found as required fields are Present ");
 				// code to populated the record with status=Processed
 				status = DataPublisherConstants.DB_STATUS_PUBLISHED;
 				statusDescription = "Valid record found as required fields are Present";
@@ -397,7 +388,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			String jsonMsg = getTheJSONString(dataTemplate.getTemplateId(), templateFields, nextLine);
 			
 			if (isValidRecord) {
-				log.info("Valid record found as required fields are Present ");
 				// code to populated the record with status=Processed
 				status = DataPublisherConstants.DB_STATUS_PUBLISHED;
 				statusDescription = "Valid record found as required fields are Present";
@@ -516,8 +506,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			log.error("Exception while generationg JSON String ");
 			e.printStackTrace();
 		}
-
-		log.info("JSON to update in DB -> {}", obj.toString());
 
 		return obj.toString();
 	}
@@ -679,7 +667,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		Path path = Paths.get(dbSrcPath.toUri());
 		Path newDestination = Paths.get(path.toString() + File.separator + newFolderName);
 		if (!Files.exists(newDestination)) {
-			log.info("inside file does not exist ");
 			try {
 				newDestination = Files.createDirectories(newDestination);
 			} catch (IOException e) {
@@ -800,8 +787,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			log.error("Exception while generationg JSON String ");
 			e.printStackTrace();
 		}
-
-		log.info("JSON to update in DB -> {}", obj.toString());
 
 		return obj.toString();
 	}
