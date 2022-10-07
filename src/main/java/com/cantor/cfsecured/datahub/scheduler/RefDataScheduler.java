@@ -23,7 +23,7 @@ public class RefDataScheduler {
 	private BuisnessDateRepository businessDateRepository;
 	
 	
-	@Scheduled(cron = "0 30 3 * * *")
+	@Scheduled(cron = "0 30 3 * * MON-FRI")
 	public void createEventForInstrumentLoad() {
 		
 		log.info(" Trigger instrument load --");
@@ -35,7 +35,7 @@ public class RefDataScheduler {
 	}
 
 	
-	@Scheduled(cron = "0 0 3 * * *")
+	@Scheduled(cron = "0 0 3 * * MON-FRI")
 	public void createEventForListingPriceLoad() {
 		
 		log.info(" Trigger listing prices  load --");
