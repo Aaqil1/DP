@@ -145,7 +145,7 @@ public class CustomFileWatcher {
 		boolean isFileCopyCompleted = false;
 		RandomAccessFile ran = null;
 		try {
-			ran = new RandomAccessFile(file, "r");
+			ran = new RandomAccessFile(file, "rwd");
 			isFileCopyCompleted =  true;
 		} catch (FileNotFoundException e) {
 			// TODO Auto-generated catch block
