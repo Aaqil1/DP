@@ -131,7 +131,7 @@ public class CustomFileWatcher {
 		log.info("Entering method prepareFileProcessingData ");
 		
 		Optional<DataTemplate> optionalTemplate = StreamSupport.stream(dataTemplates.spliterator(), Boolean.FALSE)
-		.filter(template-> fileName.startsWith(template.getSourceName()) &&
+		.filter(template-> ((fileName.startsWith(template.getSourceName())) || (fileName.matches(template.getSourceName()))) &&
 				template.getSourceType().equalsIgnoreCase(fileName.substring(fileName.lastIndexOf('.')+1))).findFirst();
 		
 		return optionalTemplate.orElse(null);

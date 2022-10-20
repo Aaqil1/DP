@@ -19,6 +19,8 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -694,8 +696,9 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	}
 	
 	private void setBusinessDateAndEventType(DataEvent dataEvent, String fileName, String fileNamePrefix, String frequencyOverride) {
-		String dateTimeString = fileName.substring(fileNamePrefix.length()+1, fileName.indexOf("."));
-		String[] dateTimeArr = dateTimeString.split("_");
+		
+		String[] dateTimeArr = getBusinessDateFromFileName(fileName,fileNamePrefix);
+		
 		dataEvent.setBusinessDate(getBusinessDate(dateTimeArr[0]));
 		if (StringUtils.hasText(frequencyOverride)) {
 			// need to override the freq irrespective of the filename
@@ -722,6 +725,35 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		return new java.sql.Date(cal.getTimeInMillis());
 	}
 
+	private String[] getBusinessDateFromFileName(String fileName, String fileNamePrefix) {
+		String dateTimeString;
+		String[] dateTimeArr= {};
+		try {
+			dateTimeString = fileName.substring(fileNamePrefix.length()+1, fileName.indexOf("."));
+			dateTimeArr = dateTimeString.split("_");
+			return dateTimeArr;
+		}catch(Exception e) {
+			Pattern pattern = Pattern.compile(fileNamePrefix);
+	        
+	        Matcher matcher = pattern.matcher(fileName);
+	        
+	        if(matcher.find()) {
+	            dateTimeString=matcher.group(2);
+	            dateTimeArr = dateTimeString.split("_");
+	            return dateTimeArr;
+	        }else {
+	        	try {
+	        		throw new Exception("Issue in getting business date via pattern template");
+	        	}catch(Exception ex) {
+	        		log.error(ex.getMessage());
+	        		return dateTimeArr;
+	        	}
+	        	
+	        }
+	      
+		}
+	}
+	
 	private boolean isValidEtfLine(String[] nextline, Iterable<ETFClassification> etfClassifications) {
 
 		boolean validEtfLine = false;
