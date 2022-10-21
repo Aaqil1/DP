@@ -291,7 +291,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				e.printStackTrace();
 			}
 			
-			if(!publishingSuccessful) {
+			if(!publishingSuccessful  && !Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())) {
 				dataEventTaskRepository.updateDataEventTask(Constants.FAILED, Constants.TASK_PUBLISHER_ERROR,
 						publishedTaskId , Constants.PUBLISHED);
 				log.info("Marking tasks as failed as the kafka publishing failed ");
