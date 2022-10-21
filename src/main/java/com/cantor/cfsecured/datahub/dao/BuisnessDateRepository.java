@@ -28,4 +28,7 @@ public interface BuisnessDateRepository extends CrudRepository<BusinessDayDim, I
 	
 	@Query(nativeQuery = true , value = "SELECT CAST( MAX (KnowDate) AS DATE)FROM CPS_RDS..BusinessDayDim WHERE ActiveInd ='N'")
 	Date findLastBusinessDate();
+	
+	@Query(nativeQuery = true, value = "SELECT CAST (KnowDate AS DATE) FROM CPS_RDS.dbo.BusinessDayDim where ActiveInd=?1")
+	Date findKnowdateByActiveNd(String activeInd);
 }

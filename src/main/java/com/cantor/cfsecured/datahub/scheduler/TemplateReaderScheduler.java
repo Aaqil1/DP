@@ -48,15 +48,17 @@ public class TemplateReaderScheduler {
 		Set<String> restTempSet = new HashSet<>();
 		while (itr.hasNext()) {
 			DataTemplate dataTemplate = itr.next();
-			if ("TXT".equals(dataTemplate.getSourceType()) || "CSV".equals(dataTemplate.getSourceType())
-					|| "FIXML".equals(dataTemplate.getSourceType())) {
-				fileWatchDir.add(dataTemplate.getSourcePath());
-			} else if ("DB".equals(dataTemplate.getSourceType())) {
-				dbTempSet.add(dataTemplate.getSourcePath());
-			} else if ("MESSAGE".equals(dataTemplate.getSourceType())) {
-				messageTempSet.add(dataTemplate.getSourcePath());
-			} else if ("REST".equals(dataTemplate.getSourceType())) {
-				restTempSet.add(dataTemplate.getSourcePath());
+			if(!"ConsumerLoad".equalsIgnoreCase(dataTemplate.getTemplateType())) {
+				if ("TXT".equals(dataTemplate.getSourceType()) || "CSV".equals(dataTemplate.getSourceType())
+						|| "FIXML".equals(dataTemplate.getSourceType())) {
+					fileWatchDir.add(dataTemplate.getSourcePath());
+				} else if ("DB".equals(dataTemplate.getSourceType())) {
+					dbTempSet.add(dataTemplate.getSourcePath());
+				} else if ("MESSAGE".equals(dataTemplate.getSourceType())) {
+					messageTempSet.add(dataTemplate.getSourcePath());
+				} else if ("REST".equals(dataTemplate.getSourceType())) {
+					restTempSet.add(dataTemplate.getSourcePath());
+				}
 			}
 		}
 

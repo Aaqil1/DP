@@ -98,6 +98,25 @@ public class DataEventController {
 	}
 	
 	
+	@RequestMapping(value = "/trigger/instrumentListing", method = RequestMethod.GET)
+	public String triggerInstrumentListing(@RequestParam("BusinessDate") Date businessDate) {
+		log.info("Instrument Listing job for {}", businessDate);
+				
+		this.dataEventService.createDataEvent("InstrumentListingDataLoad", businessDate.toLocalDate(), "EOD", null);
+		
+		log.info(" The event created for ref data instrument load for {} via api trigger",businessDate);
+		
+		return "SUCCESS";
+	}
 	
+	@RequestMapping(value = "/trigger/listingPrice", method = RequestMethod.GET)
+	public String triggerListingPrice(@RequestParam("BusinessDate") Date businessDate) {
+		log.info("Listing prices job for {}", businessDate);
+
+		this.dataEventService.createDataEvent("Listing_Prices", businessDate.toLocalDate(), "EOD", null );
 	
+		log.info(" The event created for ref data prices load for {} via api trigger", businessDate);
+		
+		return "SUCCESS";
+	}
 }

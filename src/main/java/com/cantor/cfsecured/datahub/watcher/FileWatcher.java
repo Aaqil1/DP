@@ -140,7 +140,7 @@ public class FileWatcher {
 		int counter = 0;
 		while(itr.hasNext()) {
 			dataTemplate = itr.next();
-			if(fileName.startsWith(dataTemplate.getSourceName()) && dataTemplate.getSourceType().equalsIgnoreCase(fileName.substring(fileName.lastIndexOf('.')+1))) {
+			if(((fileName.startsWith(dataTemplate.getSourceName())) || (fileName.matches(dataTemplate.getSourceName()))) && dataTemplate.getSourceType().equalsIgnoreCase(fileName.substring(fileName.lastIndexOf('.')+1))) {
 				counter++;
 				log.info("Exiting method prepareFileProcessingData with number of records Found -> {}", counter);
 				break;
