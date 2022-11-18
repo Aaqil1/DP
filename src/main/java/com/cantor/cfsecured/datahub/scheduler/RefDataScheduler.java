@@ -16,14 +16,19 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class RefDataScheduler {
 	
-	@Autowired
 	private DataEventService dataEventService;
 	
-	@Autowired
 	private BuisnessDateRepository businessDateRepository;
 	
+	@Autowired
+	public RefDataScheduler(DataEventService dataEventService, BuisnessDateRepository businessDateRepository) {
+		this.dataEventService = dataEventService;
+		this.businessDateRepository = businessDateRepository;
+
+	}
 	
-	@Scheduled(cron = "0 30 3 * * MON-FRI")
+	
+	@Scheduled(cron = "0 0 3 * * MON-FRI")
 	public void createEventForInstrumentLoad() {
 		
 		log.info(" Trigger instrument load --");
@@ -33,9 +38,9 @@ public class RefDataScheduler {
 		
 		log.info(" The event created for ref data instrument load ");
 	}
-
 	
-	@Scheduled(cron = "0 0 3 * * MON-FRI")
+	
+	@Scheduled(cron = "0 30 3 * * MON-FRI")
 	public void createEventForListingPriceLoad() {
 		
 		log.info(" Trigger listing prices  load --");
