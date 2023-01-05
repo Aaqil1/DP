@@ -15,4 +15,6 @@ public interface ReprocessorService {
 	public List<Date> findAllBusinessDaysTillDate(Date businessDate);
 	
 	public void prepareDataForReprocessing(Date businessDate,Date toDate, String acctNbr, Long productId);
+	
+	public void performReprocessingHftAccountByPriority(Date businessDate,Date toDate, String acctNbr, String productId);
 }
