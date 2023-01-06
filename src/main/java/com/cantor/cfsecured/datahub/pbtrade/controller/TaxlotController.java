@@ -200,6 +200,19 @@ public class TaxlotController {
 	}
 
 
-	
+	@RequestMapping(value = "/trigger/reprocessHftByPriority", method = RequestMethod.GET)
+	public String reprocessHftByTransactionPriority(@RequestParam("fromDate") Date fromDate,
+			@RequestParam("toDate") Date toDate,
+			@RequestParam("AcctNbr") String acctNbr, @RequestParam("ProductId") String productId) {
+
+		log.info("taxlots - reprocess YTD job based on prirority for Hft account on {}", fromDate);
+		
+		reprocessorService.performReprocessingHftAccountByPriority(fromDate, toDate, acctNbr, productId);	
+		
+		String message = "SUCCESS";
+		
+		
+		return message;
+	}
 	
 }

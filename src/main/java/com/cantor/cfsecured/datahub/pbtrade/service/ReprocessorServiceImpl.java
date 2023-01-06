@@ -21,6 +21,9 @@ import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Component
 public class ReprocessorServiceImpl implements ReprocessorService{
 	
@@ -98,6 +101,40 @@ public class ReprocessorServiceImpl implements ReprocessorService{
 		dataEventService.createDataEventForDateRange(dataTemplate.getTemplateId(),
 				dataTemplate.getTemplateName(), businessDate.toLocalDate(), toDate.toLocalDate(), json);
 			
+	}
+
+
+	@Override
+	public void performReprocessingHftAccountByPriority(Date businessDate,Date toDate, String acctNbr, String productId) {
+		String templateName = Constants.YTD_REPROCESS_HFT_BY_PRIORITY;
+		
+		DataEventParameters parameters = createEventParameters(acctNbr, productId);
+		String json = createJsonParameters(parameters);
+		
+		if(toDate == null ) {
+			toDate = dateRepository.findLastBusinessDate();
+		}
+		
+		boolean isTradeAccount = isFCTProcessingRequired(businessDate, toDate, parameters);
+		
+		log.info( " {} is a valid trade Account ? {} ,", parameters.toString(), isTradeAccount);
+		
+		if (isTradeAccount) {
+			
+			boolean isHFTAccount = isHFTAccountProcessRequired(parameters); 
+			
+			log.info( " {} is a valid HFT Account ? {} ,", parameters.toString(), isHFTAccount);
+			
+			if(isHFTAccount) {
+				
+				prepareDataForReprocessing(businessDate,toDate, parameters.getAccountNumber(), parameters.getProductId());
+				
+				DataTemplate dataTemplate = dataTemplateService.findDataTemplateByName(templateName);
+				dataEventService.createDataEventForDateRange(dataTemplate.getTemplateId(),
+						dataTemplate.getTemplateName(), businessDate.toLocalDate(), toDate.toLocalDate(), json);
+			}
+		}
+					
 	}
 
 
