@@ -258,6 +258,21 @@ public class ReprocessorServiceImpl implements ReprocessorService{
 		return parameters;
 	}
 
+	@Override
+	public void clearTaxlots(Date businessDate, Date toDate, String acctNbr, String productId) {
+
+		DataEventParameters parameters = createEventParameters(acctNbr, productId);
+	
+		if(toDate == null ) {
+			toDate = dateRepository.findLastBusinessDate();
+		}
+		
+		prepareDataForReprocessing(businessDate, toDate, parameters.getAccountNumber(),
+				parameters.getProductId());
+		
+		
+	}
+
 
 
 

@@ -215,4 +215,19 @@ public class TaxlotController {
 		return message;
 	}
 	
+	@RequestMapping(value = "/trigger/clearTaxlots", method = RequestMethod.GET)
+	public String clearTaxlots(@RequestParam("fromDate") Date fromDate,
+			@RequestParam("toDate") Date toDate,
+			@RequestParam("AcctNbr") String acctNbr, @RequestParam("ProductId") String productId) {
+
+		log.info("taxlots - from clear taxlots  {}", fromDate);
+		
+		reprocessorService.clearTaxlots(fromDate, toDate, acctNbr, productId);	
+		
+		String message = "SUCCESS";
+		
+		
+		return message;
+	}
+	
 }
