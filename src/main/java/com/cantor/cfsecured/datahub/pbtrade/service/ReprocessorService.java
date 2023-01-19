@@ -17,4 +17,6 @@ public interface ReprocessorService {
 	public void prepareDataForReprocessing(Date businessDate,Date toDate, String acctNbr, Long productId);
 	
 	public void performReprocessingHftAccountByPriority(Date businessDate,Date toDate, String acctNbr, String productId);
+	
+	public void clearTaxlots(Date businessDate,Date toDate, String acctNbr, String productId);
 }
