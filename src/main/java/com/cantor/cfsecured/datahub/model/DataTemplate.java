@@ -54,6 +54,8 @@ public class DataTemplate {
 	@Column(name="distributiontype")
 	private String distributionType;
 	
+	private String properties;
+	
 	public String getTemplateType() {
 		return templateType;
 	}

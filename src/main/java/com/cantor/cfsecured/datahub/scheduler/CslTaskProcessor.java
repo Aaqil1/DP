@@ -19,11 +19,18 @@ import com.cantor.cfsecured.datahub.model.DataEventTaskDependency;
 @Component
 public class CslTaskProcessor {
 
-	@Autowired
+	
 	private DataEventTaskRepository dataEventTaskRepository;
-
-	@Autowired
 	private DataEventTaskDependencyRepository taskDependencyRepository;
+	
+	@Autowired
+	public CslTaskProcessor(DataEventTaskRepository dataEventTaskRepository,
+			DataEventTaskDependencyRepository taskDependencyRepository) {
+		
+		this.dataEventTaskRepository = dataEventTaskRepository;
+		this.taskDependencyRepository = taskDependencyRepository;
+		
+	}
 
 	@Scheduled(fixedDelay = 5000)
 	public void performDataEventTasksForEvent() {

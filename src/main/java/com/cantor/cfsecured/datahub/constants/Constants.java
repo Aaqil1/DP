@@ -1,5 +1,6 @@
 package com.cantor.cfsecured.datahub.constants;
 
+
 public final class Constants {
 	
 	public static final String TASK_CREATION_DONE = "Task Creation is Successful";
@@ -36,9 +37,18 @@ public final class Constants {
 	
 	public static final String FAILED = "Failed";
 	public static final String PUBLISHED = "Published";
+	public static final String COMPLETED = "Completed";
 	
 	public static final String ALL = "ALL";
 	
 	public static final String ACTIVE_FLAG = "Y";
+	public static final int GRADE_ID = 16;
+	
+	public static final String ABF_DEBIT = "ABF_billing_calculator";
+	public static final String ABF_CREDIT = "ABF_credit_calculator";
+	
+	public static final char  CLIENT_VISIBLE_Y = 'Y';
+	
+	public static final String DONE_EXT = ".done";
 	
 }

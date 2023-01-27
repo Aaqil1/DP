@@ -14,13 +14,20 @@ import com.cantor.cfsecured.datahub.model.DataTemplate;
 @Component
 public class CslEventHandler implements CslHandler{
 	
-	@Autowired
 	private DataEventService dataEventService;
 	
-	@Autowired
 	private DataEventDependencyService eventDependencyService;
 	
 	private static final String EOD = "EOD";
+	
+	@Autowired
+	public CslEventHandler(DataEventService dataEventService,
+			DataEventDependencyService eventDependencyService) {
+		
+		this.dataEventService = dataEventService;
+		this.eventDependencyService = eventDependencyService;
+				
+	}
 	
 	public DataEvent createSubType(List<DataEvent> dataEventList , DataTemplate template, DataEvent cslEventToBeProcessed) {
 		
