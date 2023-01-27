@@ -1,5 +1,6 @@
 package com.cantor.cfsecured.datahub.utils;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
@@ -42,7 +43,8 @@ public final class ObjectMapperUtil {
 
 		return mapper;
 	}
-
+	
+	
 	public static String getUpdatedParamsJson(Map<String, Object> paramMap) {
 		log.info("paramMap" + paramMap.toString());
 		String jsonObj = null;
@@ -58,5 +60,32 @@ public final class ObjectMapperUtil {
 
 		}
 		return jsonObj;
+	}
+	
+	
+	public static <T> T readValues(String message, Class<T> type) {
+
+		ObjectMapper objectMapper = getObjectMapper();
+
+		try {
+			return objectMapper.readValue(message, type);
+		} catch (IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		return null;
+
+	}
+
+	public static <T> T readValuesForObject(ObjectMapper objectMapper, String message, Class<T> type) {
+
+		try {
+			return objectMapper.readValue(message, type);
+		} catch (IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		return null;
+
 	}
 }

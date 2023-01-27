@@ -8,5 +8,5 @@ import com.cantor.cfsecured.datahub.model.DataTemplate;
 public interface CslHandler {
 
 	DataEvent createSubType(List<DataEvent> dataEventList, DataTemplate template, DataEvent cslEventToBeProcessed);
-
+	
 }

@@ -24,9 +24,16 @@ import lombok.extern.slf4j.Slf4j;
 @RestController
 @Slf4j
 public class DataEventController {
+	
+	
+	private DataEventService dataEventService;
 
 	@Autowired
-	private DataEventService dataEventService;
+	public DataEventController(DataEventService dataEventService) {
+		this.dataEventService = dataEventService;
+	}
+
+	
 	
 	@RequestMapping(value = "/trigger/abf-calculator", method = RequestMethod.GET)
 	public String triggerDailyJob(@RequestParam("BusinessDate") Date businessDate,
@@ -40,7 +47,7 @@ public class DataEventController {
 		}
 		
 		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
-		paramMap.put("AcctNbr", accountNumber);
+		paramMap.put("accountNumber", accountNumber);
 		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
 		
 		if (isMTd) {
@@ -48,10 +55,10 @@ public class DataEventController {
 			LocalDate startDate =	businessDate.toLocalDate().withDayOfMonth(1);
 			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate, businessDate.toLocalDate());
 			dateRange.stream().forEach(date ->
-				this.dataEventService.createDataEvent("ABF_billing_calculator", date, "EOD", params));
+				this.dataEventService.createDataEvent(Constants.ABF_DEBIT, date, "EOD", params));
 			
 		}else {
-			this.dataEventService.createDataEvent("ABF_billing_calculator", businessDate.toLocalDate(), "EOD", params);
+			this.dataEventService.createDataEvent(Constants.ABF_DEBIT, businessDate.toLocalDate(), "EOD", params);
 		}
 		return "SUCCESS";
 	}
@@ -68,7 +75,7 @@ public class DataEventController {
 		}
 		
 		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
-		paramMap.put("AcctNbr", accountNumber);
+		paramMap.put("accountNumber", accountNumber);
 		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
 		
 		if (isMTd) {
@@ -77,11 +84,11 @@ public class DataEventController {
 			LocalDate startDate =	businessDate.toLocalDate().withDayOfMonth(1);
 			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate, businessDate.toLocalDate());
 			dateRange.stream().forEach(date ->
-				this.dataEventService.createDataEvent("ABF_credit_calculator", date, "EOD", params));
+				this.dataEventService.createDataEvent(Constants.ABF_CREDIT, date, "EOD", params));
 			
 		}else {
 		
-			this.dataEventService.createDataEvent("ABF_credit_calculator", businessDate.toLocalDate(), "EOD", params);
+			this.dataEventService.createDataEvent(Constants.ABF_CREDIT, businessDate.toLocalDate(), "EOD", params);
 		}
 		return "SUCCESS";
 	}
@@ -119,4 +126,23 @@ public class DataEventController {
 		
 		return "SUCCESS";
 	}
+	
+	@RequestMapping(value = "/trigger/abfdebitandcreditcalculation", method = RequestMethod.GET)
+	public String triggerDailyJobforABFCalculation(@RequestParam("BusinessDate") Date businessDate,
+			@RequestParam(required = false) String accountNumber) {
+		
+		log.info("ABF - triggering abf-credit job for {}", businessDate);
+
+		if (StringUtils.isEmpty(accountNumber)) { 
+			accountNumber = Constants.ALL;
+		}
+
+		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
+		paramMap.put("accountNumber", accountNumber);
+		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+		this.dataEventService.createDataEvent("ABF_EOD", businessDate.toLocalDate(), "EOD", params);
+		return "SUCCESS";
+		
+	}
+	
 }

@@ -3,6 +3,7 @@ package com.cantor.cfsecured.datahub.utils;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
@@ -11,6 +12,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 public class DateUtils {
+	
+	public static final String YYYY_MM_DD = "yyyyMMdd";
 
 	private DateUtils() {
 
@@ -55,6 +58,37 @@ public class DateUtils {
 		}
 		
 		return date;
+	}
+	
+	public static boolean isWeekEnd(LocalDate date) {
+		boolean isWeek = false;
+		if (DayOfWeek.FRIDAY.equals(date.getDayOfWeek())) {
+			isWeek = true;
+		}
+
+		return isWeek;
+	}
+
+	public static boolean isStartofMonth(LocalDate date) {
+		boolean isStart = false;
+		if (date.getDayOfMonth() == 1) {
+			isStart = true;
+		}
+		if (date.getDayOfMonth() == 2) {
+			if (DayOfWeek.SUNDAY.equals(date.getDayOfWeek())) {
+				isStart = true;
+			}
+		}
+		return isStart;
+	}
+	
+	public static boolean isWeekDay(LocalDate date) {
+		boolean isWeek = true;
+		if (DayOfWeek.SATURDAY.equals(date.getDayOfWeek()) || DayOfWeek.SUNDAY.equals(date.getDayOfWeek())) {
+			isWeek = false;
+		}
+
+		return isWeek;
 	}
 
 }

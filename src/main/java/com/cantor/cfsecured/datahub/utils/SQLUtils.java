@@ -49,5 +49,8 @@ public final class SQLUtils {
 			+ " and ProductDimID =?2 "
 			+ " and entrydate between ?3 and ?4 "
 			+ " and TradeTypeCode in ('B','S','C','T') ";
+	public static final String GET_FINANCIAL_RATES_CONFIG_EOD=" select * from CPS_RDS..FinancingRates where \r\n" + 
+			"			  cast(LastModDate as date) =?1 " + 
+			"			  and  ActiveFlag='Y'";
 
 }

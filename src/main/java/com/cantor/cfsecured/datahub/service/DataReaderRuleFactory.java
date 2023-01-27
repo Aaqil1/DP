@@ -55,4 +55,9 @@ public class DataReaderRuleFactory implements ApplicationContextAware {
 	public CslHandler getCslJobHandler(String jobId) {	
 		return (CslHandler)applicationContext.getBean(jobId);
 	}
+	
+	public PostProcessor getPostProcessor(String name) {	
+		return (PostProcessor)applicationContext.getBean(name);
+	}
 }
+
