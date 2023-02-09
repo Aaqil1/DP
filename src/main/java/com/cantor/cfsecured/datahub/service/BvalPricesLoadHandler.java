@@ -10,6 +10,7 @@ import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.cantor.cfsecured.datahub.constants.Constants;
 import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
 import com.cantor.cfsecured.datahub.model.BvalPriceSource;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -32,7 +33,7 @@ public class BvalPricesLoadHandler implements RestApiResults {
 		if (apiResults != null ) {
 
 			Map<String, Object> bvalMap = oMapper.convertValue(apiResults, Map.class);
-			log.info("got records from restAPI" + bvalMap.size());
+			log.info("---------------Got records from restAPI" + bvalMap.size());
 
 			List<BvalPriceSource> bvalPriceSourceList = new ArrayList<BvalPriceSource>();
 			JSONObject responseObject = new JSONObject(bvalMap);
@@ -60,51 +61,55 @@ public class BvalPricesLoadHandler implements RestApiResults {
 							bvalPriceSource.setMASTER_SEC_ID("");
 
 						if (!pricesArray.getJSONObject(j).isNull("int_ACC")
-								&& !(pricesArray.getJSONObject(j).get("int_ACC").toString().equalsIgnoreCase(""))) {
+								&& !(pricesArray.getJSONObject(j).get("int_ACC").toString().isEmpty())) {
 							bvalPriceSource.setAccruedInterest(pricesArray.getJSONObject(j).getDouble("int_ACC"));
 						} else {
-							bvalPriceSource.setAccruedInterest(0.0);
+							bvalPriceSource.setAccruedInterest(Constants.ZERO);
 						}
 
 						if (!pricesArray.getJSONObject(j).isNull("yield")
-								&& !(pricesArray.getJSONObject(j).get("yield").toString().equalsIgnoreCase(""))) {
+								&& !(pricesArray.getJSONObject(j).get("yield").toString().isEmpty())) {
 							bvalPriceSource.setYield(pricesArray.getJSONObject(j).getDouble("yield"));
 						} else
-							bvalPriceSource.setYield(0.0);
+							bvalPriceSource.setYield(Constants.ZERO);
 
 						if (!(dataObjectArray.getJSONObject(i).isNull("details"))) {
 							bvalPriceSource.setBusinessDate(dataObjectArray.getJSONObject(i).getJSONObject("details")
 									.getString("businessDate"));
 						} else
-
 							bvalPriceSource.setBusinessDate(businessDate);
+						
 						if (pricesArray.getJSONObject(j).get("priceSource") != null && !(pricesArray.getJSONObject(j)
 								.get("priceSource").toString().equalsIgnoreCase("null")))
 							bvalPriceSource.setPriceSource(pricesArray.getJSONObject(j).getString("priceSource"));
 						else
 							bvalPriceSource.setPriceSource("");
+						
 						bvalPriceSource.setPriceDate(pricesArray.getJSONObject(j).getString("priceDate"));
+						
 						if ((instrumentObj.get("currency") != null)
 								&& !(instrumentObj.get("currency").toString().equalsIgnoreCase("null"))) {
 							bvalPriceSource.setCcy(instrumentObj.get("currency").toString());
 							bvalPriceSource.setTradeCcy(instrumentObj.get("currency").toString());
 
 						}
-
 						else {
 							bvalPriceSource.setCcy("");
 							bvalPriceSource.setTradeCcy("");
 						}
 
-						bvalPriceSource.setExchCode(" ");
+						bvalPriceSource.setExchCode("");
+						
 						if (!pricesArray.getJSONObject(j).isNull("bidPrice"))
 							bvalPriceSource.setPriceBid(pricesArray.getJSONObject(j).getDouble("bidPrice"));
 						else
 							bvalPriceSource.setPriceBid(0);
+						
 						if (!pricesArray.getJSONObject(j).isNull("askPrice"))
 							bvalPriceSource.setPriceAsk(pricesArray.getJSONObject(j).getDouble("askPrice"));
 						else
 							bvalPriceSource.setPriceAsk(0);
+						
 						bvalPriceSource.setPriceMid(
 								Double.sum(bvalPriceSource.getPriceBid(), bvalPriceSource.getPriceAsk()) / 2);
 
@@ -115,12 +120,13 @@ public class BvalPricesLoadHandler implements RestApiResults {
 
 						if (!pricesArray.getJSONObject(j).isNull("cleanPrice"))
 							bvalPriceSource.setPriceDirtyClean(pricesArray.getJSONObject(j).getBoolean("cleanPrice"));
+						
 						if (!pricesArray.getJSONObject(j).isNull("priceScore"))
 							bvalPriceSource.setPriceScore(pricesArray.getJSONObject(j).get("priceScore"));
 						else {
 							bvalPriceSource.setPriceScore(0);
 						}
-						bvalPriceSource.setTradeCcy(instrumentObj.get("currency").toString());
+						//bvalPriceSource.setTradeCcy(instrumentObj.get("currency").toString());
 
 						if ((!instrumentObj.isNull("cusip"))
 								&& !(instrumentObj.get("cusip").toString().equalsIgnoreCase("null")))

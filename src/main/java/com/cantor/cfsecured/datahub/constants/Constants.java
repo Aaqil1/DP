@@ -54,5 +54,5 @@ public final class Constants {
 	public static final String DONE_EXT = ".done";
 	
 	public static final String SYSTEM = "System";
-	
+	public static final double ZERO = 0.0;
 }
