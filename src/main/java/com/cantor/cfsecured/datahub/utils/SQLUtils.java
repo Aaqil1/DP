@@ -49,8 +49,13 @@ public final class SQLUtils {
 			+ " and ProductDimID =?2 "
 			+ " and entrydate between ?3 and ?4 "
 			+ " and TradeTypeCode in ('B','S','C','T') ";
-	public static final String GET_FINANCIAL_RATES_CONFIG_EOD=" select * from CPS_RDS..FinancingRates where \r\n" + 
-			"			  cast(LastModDate as date) =?1 " + 
-			"			  and  ActiveFlag='Y'";
+	public static final String GET_FINANCIAL_RATES_CONFIG_EOD=" declare @input datetime = ?1\r\n" + 
+			"                                                declare @int_date bigint \r\n" + 
+			"                                                SET @int_date =  convert(bigint, format(@input,'yyyyMMdd'))\r\n" + 
+			"                                                select AcctNbr,GradeId,EffectiveStartDt from CPS_RDS..FinancingRates where cast(lastModDate as date) = @input and EffectiveStartDt < @int_date \r\n" + 
+			"												and EffectiveEndDt >=@int_date\r\n" + 
+			"												and status = 'Approved' and ActiveFlag = 'Y'\r\n" + 
+			"												group by AcctNbr,GradeId,EffectiveStartDt\r\n" + 
+			"												order by AcctNbr,EffectiveStartDt";
 
 }
