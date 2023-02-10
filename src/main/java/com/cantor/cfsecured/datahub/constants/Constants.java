@@ -46,6 +46,7 @@ public final class Constants {
 	
 	public static final String ABF_DEBIT = "ABF_billing_calculator";
 	public static final String ABF_CREDIT = "ABF_credit_calculator";
+	public static final String ABF_COPY = "ABF_COPY";
 	
 	public static final char  CLIENT_VISIBLE_Y = 'Y';
 	

@@ -1,15 +1,22 @@
 package com.cantor.cfsecured.datahub.service;
 
+import java.math.BigDecimal;
 import java.sql.Date;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAccessor;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import org.apache.commons.collections4.map.HashedMap;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -50,93 +57,128 @@ public class CslAbfConfigEventHandler implements CslHandler {
 	@Override
 	public DataEvent createSubType(List<DataEvent> dataEventList, DataTemplate template,
 			DataEvent cslEventToBeProcessed) {
-		// TODO Auto-generated method stub
+		
+		List<FinancingRates> debitRates = new ArrayList<FinancingRates>();
+		List<FinancingRates> creditRates = new ArrayList<FinancingRates>();
+	
 		List<DataEvent> sortDataEventList = dataEventList.stream().sorted(getComparatorForEventId())
 				.collect(Collectors.toList());
-		Date businessDate = cslEventToBeProcessed.getBusinessDate();
-		List<FinancingRates> financialRates = financialRatesRepositery.getAbfConfigUpdateEOD(businessDate);
-		
-		DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
-		
-		financialRates.stream().forEach(financialRate -> {
-			LocalDate startDate = LocalDate.parse(financialRate.getEffectiveStartDt().toString(), formatter);
-			LocalDate endDate = LocalDate.parse(financialRate.getEffectiveEndDt().toString(), formatter);
-			LocalDate secondBusinessdate = startDate.plusDays(1);
-			boolean isStartWeekend = !DateUtils.isWeekDay(startDate);
-			boolean isSecondbusinsStrtwknd = DayOfWeek.SUNDAY.equals(secondBusinessdate.getDayOfWeek());
-			Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
-			paramMap.put("accountNumber", financialRate.getAcctNbr());
-			String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+
+		List<FinancingRates> financialRates = getUpdatedFinancingRates(cslEventToBeProcessed.getBusinessDate());
+		if(!financialRates.isEmpty())
+		{
+			createSubeventsForDebitCalc(debitRates, cslEventToBeProcessed, sortDataEventList, financialRates);
+
+			createSubEventForCreditCalc(cslEventToBeProcessed, creditRates, sortDataEventList, financialRates);
 			
-			if ((startDate.isBefore(businessDate.toLocalDate()))
-					&& (endDate.isAfter(businessDate.toLocalDate()) || endDate.isEqual(businessDate.toLocalDate()))) {
-				
-				List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate,
-						businessDate.toLocalDate().minusDays(1));
-				
-				dateRange.stream().forEach(date -> {
-					boolean isStartDateWeekend = date.isEqual(startDate) && isStartWeekend;
-					boolean isSecondDayWeekend = date.isEqual(secondBusinessdate) && isSecondbusinsStrtwknd;
-					if (DateUtils.isWeekDay(date) || isStartDateWeekend || isSecondDayWeekend) {
-						DataEvent newEvent = dataEventService.createCslDataEvent(Constants.ABF_DEBIT, date, EOD,
-								DataPublisherConstants.DB_STATUS_PENDING, params);
-						createEventDependencyBasedOnPendingEvents(newEvent, sortDataEventList);
-						sortDataEventList.add(newEvent);
-
-						if (Constants.GRADE_ID == financialRate.getGradeId().intValue()) {
-							DataEvent newEvent2 = dataEventService.createCslDataEvent(Constants.ABF_CREDIT, date,
-									EOD, DataPublisherConstants.DB_STATUS_PENDING, params);
-							createEventDependencyBasedOnPendingEvents(newEvent2, sortDataEventList);
-							sortDataEventList.add(newEvent2);
-						}
-						if (DateUtils.isWeekEnd(date)) {
-							String templateName = "ABF_COPY";
-							 createCopyEventforWeekend(date, params, sortDataEventList,
-									templateName);
-						}
-					}
-				});
-			}
-		});
-
-		return  sortDataEventList.get(sortDataEventList.size() - 1) ;
-	}
-
-	private void createCopyEventforWeekend(LocalDate date, String params, List<DataEvent> sortDataEventList,
-			String templateName) {
+		}
 	
-		Date nextBusinessDate = Date.valueOf(date.plusDays(1));
-		createWeekEndEvents(params, sortDataEventList, templateName, nextBusinessDate);
-
-		Date secondBusinessDate = Date.valueOf(date.plusDays(2));
-		createWeekEndEvents(params, sortDataEventList, templateName, secondBusinessDate);
+		return sortDataEventList.get(sortDataEventList.size() - 1);
 	}
 
-	private void createWeekEndEvents(String params, List<DataEvent> sortDataEventList, String templateName,
-			Date nextBusinessDate) {
-		DataEvent newEvent;
-		DataEvent newEvent2;
-		if (!DateUtils.isStartofMonth(nextBusinessDate.toLocalDate())) {
-			newEvent = dataEventService.createCslDataEvent(templateName, nextBusinessDate.toLocalDate(), EOD,
+	private void createSubEventForCreditCalc(DataEvent cslEventToBeProcessed, List<FinancingRates> creditRates,
+			List<DataEvent> sortDataEventList, List<FinancingRates> financialRates) {
+
+		Predicate<Integer> predicate = finRate -> (Constants.GRADE_ID == finRate);
+		createSubEvents(cslEventToBeProcessed, financialRates, predicate, creditRates, sortDataEventList,
+				Constants.ABF_CREDIT);
+	}
+
+	private void createSubeventsForDebitCalc(List<FinancingRates> debitRates, DataEvent cslEventToBeProcessed,
+			List<DataEvent> sortDataEventList, List<FinancingRates> financialRates) {
+
+		Predicate<Integer> predicate = finRate -> (Constants.GRADE_ID != finRate);
+		createSubEvents(cslEventToBeProcessed, financialRates, predicate, debitRates, sortDataEventList,
+				Constants.ABF_DEBIT);
+
+	}
+
+	private void createSubEvents(DataEvent cslEventToBeProcessed, List<FinancingRates> financialRates,
+			Predicate<Integer> predicate, List<FinancingRates> filterRates, List<DataEvent> sortDataEventList,
+			String templateName) {
+
+		Map<String, List<FinancingRates>> ratesbyAccount = getFilteredListOfRates(financialRates, predicate);
+		filterRates = ratesbyAccount.values().stream().map(x -> x.get(0)).collect(Collectors.toList());
+		if (!filterRates.isEmpty()) {
+			Map<BigDecimal, List<String>> acctsbyDate = getAcctsByDate(filterRates);
+			DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
+			Map.Entry<BigDecimal, List<String>> firstAcctsByDate = acctsbyDate.entrySet().iterator().next();
+			BigDecimal effStartDate = firstAcctsByDate.getKey();
+			LocalDate startDate = LocalDate.parse(effStartDate.toString(), formatter);
+			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate,
+					cslEventToBeProcessed.getBusinessDate().toLocalDate().minusDays(1));
+          			
+			dateRange.stream().forEach(date -> {
+				List<String> accounts = getAcctsfromEffectiveStartDates(date, acctsbyDate);
+				createConfigEvents(accounts, date, sortDataEventList, templateName);
+			});
+		}
+
+	}
+
+	private void createConfigEvents(List<String> accounts, LocalDate date, List<DataEvent> sortDataEventList,
+			String templateName) {
+		// TODO Auto-generated method stub
+		Map<String, Object> paramMap = getParamMap(accounts);
+		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+			DataEvent newEvent = dataEventService.createCslDataEvent(templateName, date, EOD,
 					DataPublisherConstants.DB_STATUS_PENDING, params);
 			createEventDependencyBasedOnPendingEvents(newEvent, sortDataEventList);
 			sortDataEventList.add(newEvent);
-		} else {
-			newEvent = dataEventService.createCslDataEvent(Constants.ABF_DEBIT, nextBusinessDate.toLocalDate(),
-					EOD, DataPublisherConstants.DB_STATUS_PENDING, params);
-			createEventDependencyBasedOnPendingEvents(newEvent, sortDataEventList);
-			sortDataEventList.add(newEvent);
-			newEvent2 = dataEventService.createCslDataEvent(Constants.ABF_CREDIT, nextBusinessDate.toLocalDate(),
-					EOD, DataPublisherConstants.DB_STATUS_PENDING, params);
-			createEventDependencyBasedOnPendingEvents(newEvent2, sortDataEventList);
-			sortDataEventList.add(newEvent2);
-
-		}
+		
 	}
 
+	private List<String> getAcctsfromEffectiveStartDates(LocalDate date, Map<BigDecimal, List<String>> acctsbyDate) {
+		// TODO Auto-generated method stub
+		List<String> accts = new ArrayList<String>();
+		for (Entry<BigDecimal, List<String>> acctsByDate : acctsbyDate.entrySet()) {
+			DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
+			LocalDate startDate = LocalDate.parse(acctsByDate.getKey().toString(), formatter);
+			if (date.isAfter(startDate) || date.equals(startDate)) {
+				accts.addAll(acctsByDate.getValue());
+			}
+		}
+
+		return accts;
+	}
+
+	private Map<String, Object> getParamMap(List<String> accounts) {
+		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
+		String params = String.join(",", accounts);
+		paramMap.put("accountNumber", params);
+		return paramMap;
+	}
+
+	private List<FinancingRates> getUpdatedFinancingRates(Date businessDate) {
+		List<Object[]> objectRates = financialRatesRepositery.getAbfConfigUpdateEOD(businessDate);
+		return objectRates.stream().map(object -> buildFinancialRate(object))
+				.collect(Collectors.toList());
+	}
+
+	private Map<BigDecimal, List<FinancingRates>> getRatesByDate(List<FinancingRates> rates) {
+		return rates.stream()
+				.collect(Collectors.groupingBy(FinancingRates::getEffectiveStartDt));
+	}
+
+	private Map<String, List<FinancingRates>> getFilteredListOfRates(List<FinancingRates> financialRates,
+			Predicate<Integer> predicate) {
+		return financialRates.stream()
+				.filter(fin -> predicate.test(fin.getGradeId().intValue()))
+				.collect(Collectors.groupingBy(FinancingRates::getAcctNbr));
+	}
+
+	private FinancingRates buildFinancialRate(Object[] object) {
+		FinancingRates financingRates = new FinancingRates();
+		financingRates.setAcctNbr(String.valueOf(object[0]));
+		financingRates.setGradeId(new BigDecimal(String.valueOf(object[1])));
+		financingRates.setEffectiveStartDt(new BigDecimal(String.valueOf(object[2])));
+		return financingRates;
+	}
+
+
+
 	private Comparator<DataEvent> getComparatorForEventId() {
-		Comparator<DataEvent> eventComparator = Comparator.comparing(DataEvent::getEventId);
-		return eventComparator;
+		return Comparator.comparing(DataEvent::getEventId);
 	}
 
 	private void createEventDependencyBasedOnPendingEvents(DataEvent event, List<DataEvent> dataEventList) {
@@ -153,4 +195,16 @@ public class CslAbfConfigEventHandler implements CslHandler {
 			}
 		}
 	}
+	
+	private Map<BigDecimal, List<String>> getAcctsByDate(List<FinancingRates> rates) {
+
+		Map<BigDecimal, List<String>> acccountsByDate = new HashedMap<BigDecimal, List<String>>();
+		Map<BigDecimal, List<FinancingRates>> sortdatesforRates = getRatesByDate(rates);
+		sortdatesforRates.forEach((date, finRates) -> {
+			List<String> acctNbrs = finRates.stream().map(fin -> fin.getAcctNbr()).collect(Collectors.toList());
+			acccountsByDate.put(date, acctNbrs);
+		});
+		return acccountsByDate;
+	}
+	
 }
