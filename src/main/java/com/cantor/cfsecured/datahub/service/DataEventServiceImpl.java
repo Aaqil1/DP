@@ -96,7 +96,7 @@ public class DataEventServiceImpl implements DataEventService {
 		event.setStatus(status);
 		event.setStatusDescription(message);
 		event.setLastModifiedTime(new java.util.Date());
-		event.setLastModifiedBy("SYSTEM");
+		event.setLastModifiedBy(Constants.SYSTEM);
 		dataEventRepository.save(event);
 	}
 

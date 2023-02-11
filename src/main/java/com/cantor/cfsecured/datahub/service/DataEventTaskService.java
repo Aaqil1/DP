@@ -12,4 +12,7 @@ public interface DataEventTaskService {
 	List<DataEventTask> getAllReadyJobs();
 	
 	List<DataEventTask> getAllPendingJobs();
+	
+	DataEventTask save(DataEventTask task);
+	
 }

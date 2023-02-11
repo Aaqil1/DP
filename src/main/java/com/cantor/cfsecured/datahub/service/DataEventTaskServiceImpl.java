@@ -25,4 +25,13 @@ public class DataEventTaskServiceImpl implements DataEventTaskService {
 		return dataEventTaskRepository.findByStatus(DataPublisherConstants.DB_STATUS_PENDING);
 	}
 
+	@Override
+	public DataEventTask save(DataEventTask task) {
+		return dataEventTaskRepository.save(task);
+	}
+
+
+	
+	
+
 }
