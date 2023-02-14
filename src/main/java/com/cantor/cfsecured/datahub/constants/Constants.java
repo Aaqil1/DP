@@ -7,6 +7,7 @@ public final class Constants {
 	public static final String TASK_CREATION_ERROR = "Task Creation not complete";
 	public static final String TASK_PUBLISHER_ERROR = "Publishing failed";
 	
+	public static final String JMS_PROTOCOL  = "JMS" ;
 	public static final String DB_PROTOCOL = "DB";
 	public static final String KAFKA_PROTOCOL = "Kafka_Processing";
 	public static final String TEMPLATE_SUBTYPE_TASK = "Task";
@@ -51,5 +52,7 @@ public final class Constants {
 	public static final char  CLIENT_VISIBLE_Y = 'Y';
 	
 	public static final String DONE_EXT = ".done";
+	
+	public static final String SYSTEM = "System";
 	
 }

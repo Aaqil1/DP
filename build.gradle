@@ -78,6 +78,8 @@ dependencies {
 	  compile files('libs/jconn4-7.0.jar')
 	compile("com.github.ben-manes.caffeine:caffeine:2.6.2")
 	compile group: 'com.zaxxer', name: 'HikariCP-java7', version: '2.4.13'
+	compile("com.solace.spring.boot:solace-jms-spring-boot-starter:4.1.0")
+
 
 	//Code generation
 	annotationProcessor("org.projectlombok:lombok:${lombokVersion}")
