@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -58,7 +59,7 @@ public class BvalPricesLoadHandler implements RestApiResults {
 						if (instrumentObj.get("bb_global") != null) {
 							bvalPriceSource.setMASTER_SEC_ID(instrumentObj.get("bb_global").toString());
 						} else
-							bvalPriceSource.setMASTER_SEC_ID("");
+							bvalPriceSource.setMASTER_SEC_ID(StringUtils.EMPTY);
 
 						if (!pricesArray.getJSONObject(j).isNull("int_ACC")
 								&& !(pricesArray.getJSONObject(j).get("int_ACC").toString().isEmpty())) {
@@ -83,7 +84,7 @@ public class BvalPricesLoadHandler implements RestApiResults {
 								.get("priceSource").toString().equalsIgnoreCase("null")))
 							bvalPriceSource.setPriceSource(pricesArray.getJSONObject(j).getString("priceSource"));
 						else
-							bvalPriceSource.setPriceSource("");
+							bvalPriceSource.setPriceSource(StringUtils.EMPTY);
 						
 						bvalPriceSource.setPriceDate(pricesArray.getJSONObject(j).getString("priceDate"));
 						
@@ -94,11 +95,11 @@ public class BvalPricesLoadHandler implements RestApiResults {
 
 						}
 						else {
-							bvalPriceSource.setCcy("");
-							bvalPriceSource.setTradeCcy("");
+							bvalPriceSource.setCcy(StringUtils.EMPTY);
+							bvalPriceSource.setTradeCcy(StringUtils.EMPTY);
 						}
 
-						bvalPriceSource.setExchCode("");
+						bvalPriceSource.setExchCode(StringUtils.EMPTY);
 						
 						if (!pricesArray.getJSONObject(j).isNull("bidPrice"))
 							bvalPriceSource.setPriceBid(pricesArray.getJSONObject(j).getDouble("bidPrice"));
@@ -133,24 +134,24 @@ public class BvalPricesLoadHandler implements RestApiResults {
 							if (instrumentObj.has("cusip"))
 								bvalPriceSource.setCUSIP(instrumentObj.get("cusip").toString());
 							else
-								bvalPriceSource.setCUSIP("");
+								bvalPriceSource.setCUSIP(StringUtils.EMPTY);
 
 						if ((!instrumentObj.isNull("isin"))
 								&& !(instrumentObj.get("isin").toString().equalsIgnoreCase("null")))
 							bvalPriceSource.setISIN(instrumentObj.get("isin").toString());
 						else
-							bvalPriceSource.setISIN("");
+							bvalPriceSource.setISIN(StringUtils.EMPTY);
 
 						if ((!instrumentObj.isNull("sedol"))
 								&& !(instrumentObj.get("sedol").toString().equalsIgnoreCase("null")))
 							bvalPriceSource.setSEDOL(String.valueOf(instrumentObj.get("sedol")));
 						else
-							bvalPriceSource.setSEDOL("");
+							bvalPriceSource.setSEDOL(StringUtils.EMPTY);
 
 						if ((instrumentObj.get("bloomberg_code") != null))
 							bvalPriceSource.setBLOOMBERG_COMMON_CODE(instrumentObj.get("bloomberg_code").toString());
 						else
-							bvalPriceSource.setBLOOMBERG_COMMON_CODE("");
+							bvalPriceSource.setBLOOMBERG_COMMON_CODE(StringUtils.EMPTY);
 
 						bvalPriceSourceList.add(bvalPriceSource);
 
