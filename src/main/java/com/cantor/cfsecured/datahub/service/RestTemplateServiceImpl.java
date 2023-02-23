@@ -161,7 +161,7 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 				// updating dataevent status
 				dataEvent.setStatusDescription("Got REST API Results " + dataTemplate.getSourceName()
 						+ " and TemplatedId " + dataTemplate.getTemplateId() + " tasks published");
-				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PUBLISHED);
+				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_COMPLETED);
 
 			} else {
 				log.info("No Records to process");
