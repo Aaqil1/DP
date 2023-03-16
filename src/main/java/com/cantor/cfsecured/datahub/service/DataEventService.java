@@ -7,6 +7,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.cantor.cfsecured.datahub.model.DataEvent;
+import com.cantor.cfsecured.datahub.model.DataTemplate;
 
 import lombok.NonNull;
 
@@ -16,6 +17,9 @@ public interface DataEventService {
 
 	DataEvent createCslDataEvent(@NonNull String templateName, @NonNull LocalDate businessDate, String eventType,
 			String status, String params);
+	
+	DataEvent saveDataEvent(LocalDate businessDate, String eventType, String params,
+			DataTemplate dataTemplate);
 
 	List<DataEvent> getCslDataEventsByStatus(String status);
 

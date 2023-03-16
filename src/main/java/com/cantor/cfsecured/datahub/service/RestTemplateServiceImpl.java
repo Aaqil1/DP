@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.StreamSupport;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -139,7 +140,8 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 				log.info(" Publishing the content to  KAFKA after getting result from API {} ",
 						(System.currentTimeMillis() - startTime));
 
-				if (!Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())) {
+				if (!Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())
+						&& !Constants.REST.equals(dataTemplate.getDistributionType())) {
 
 					Producer<String, String> producer = kafkaPublisherService.initialize();
 					StreamSupport.stream(dataEventTaskListInserted.spliterator(), Boolean.FALSE)

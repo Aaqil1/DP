@@ -22,6 +22,7 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
+import com.cantor.cfsecured.datahub.constants.Constants;
 import com.cantor.cfsecured.datahub.controller.ApiClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -77,6 +78,7 @@ public class RestTemplateDetailsService {
 				accept, contentType, authNames, returnType);
 	}
 
+	
 	@SuppressWarnings("unchecked")
 	public Object findDetails(String params, String sourcePathfromDB, String businessDate, String token) {
 
@@ -124,6 +126,54 @@ public class RestTemplateDetailsService {
 		String serviceConfig = sourcepathInfo.get("serviceConfig");
 
 		return resttemplateDetails(path, serviceConfig, httpMethod, token);
+	}
+	
+	@SuppressWarnings("unchecked")
+	public Object submitData(String params, String sourcePathfromDB, Map<String, Object> uriVariables , String token) {
+
+		Map<String, String> sourcepathInfo = getURlformation(sourcePathfromDB);
+
+		String extractedparam = "";
+		Map<String, String> map = null;
+		
+
+		if ((params != null && params.trim().length() > 0) ) {
+			if(token == null) {
+				try {
+						map = new ObjectMapper().readValue(params, LinkedHashMap.class);
+					if(map.containsKey(Constants.PATH_VARIABLES) 
+							&& StringUtils.isNotEmpty(map.get(Constants.PATH_VARIABLES))) {
+						extractedparam = dbParamExtraction(uriVariables);
+					}
+					
+				} catch (IOException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+			}
+		}
+	
+		if (sourcepathInfo.size() <= 0 && extractedparam != null) {
+			throw new HttpClientErrorException(HttpStatus.BAD_REQUEST,
+					"Missing the required info for url");
+		}
+
+		String path = sourcepathInfo.get("sourcePath") + extractedparam;
+		String serviceConfig = sourcepathInfo.get("serviceConfig");
+
+		return resttemplateDetails(path, serviceConfig, HttpMethod.POST, token);
+	}
+	
+	private String dbParamExtraction(Map<String, Object> map) {
+		log.info("replacing params - ",  map);
+		StringBuilder finalurl = new StringBuilder();
+		map.forEach((key,value)-> {
+			finalurl.append( "/").append(value); 
+		});
+
+	
+		log.info("extracted param url" + finalurl);
+		return finalurl.toString();
 	}
 
 	private String dbParamExtraction(Map<String, String> map, String businessDate) {

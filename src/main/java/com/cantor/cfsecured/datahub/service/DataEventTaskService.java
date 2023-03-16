@@ -15,4 +15,5 @@ public interface DataEventTaskService {
 	
 	DataEventTask save(DataEventTask task);
 	
+	DataEventTask createDataEventTask(String text, Integer eventId, String status);
 }

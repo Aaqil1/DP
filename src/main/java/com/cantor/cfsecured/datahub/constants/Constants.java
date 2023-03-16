@@ -39,7 +39,8 @@ public final class Constants {
 	public static final String FAILED = "Failed";
 	public static final String PUBLISHED = "Published";
 	public static final String COMPLETED = "Completed";
-	
+	public static final String TRIGGERED = "Triggered";
+
 	public static final String ALL = "ALL";
 	
 	public static final String ACTIVE_FLAG = "Y";
@@ -55,4 +56,12 @@ public final class Constants {
 	
 	public static final String SYSTEM = "System";
 	public static final double ZERO = 0.0;
+	
+	public static final String  PATH_VARIABLES = "PathVariable";
+	public static final String HTTP_METHOD = "HttpMethod";
+	public static final String POST = "POST";
+	
+	public static final String QUEUE = "Queue";
+	public static final String REST = "REST";
+	
 }
