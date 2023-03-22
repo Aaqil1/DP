@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.cantor.cfsecured.datahub.constants.Constants;
+import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
 import com.cantor.cfsecured.datahub.dao.BuisnessDateRepository;
 import com.cantor.cfsecured.datahub.dao.DataEventRepository;
 import com.cantor.cfsecured.datahub.model.DataEvent;
@@ -34,23 +35,44 @@ public class DataEventServiceImpl implements DataEventService {
 	@Override
 	public DataEvent createDataEvent(@NonNull String templateName,
 			@NonNull LocalDate businessDate, String eventType, String params) {
-		if (eventType == null) {
-			eventType = "EOD";
-		}
+	
 		DataTemplate dataTemplate = this.dataTemplateService.findDataTemplateByName(templateName);
+		
+		
+		return saveDataEvent(businessDate, eventType, params, dataTemplate);
+		
+	}
+
+
+	public DataEvent saveDataEvent(LocalDate businessDate, String eventType, String params,
+			DataTemplate dataTemplate) {
+		
+	
+		DataEvent dataEvent = getDataEvent(businessDate, eventType, params, dataTemplate);
+		return this.dataEventRepository.save(dataEvent);
+	}
+
+
+	private DataEvent getDataEvent(LocalDate businessDate, String eventType, String params, DataTemplate dataTemplate) {
+		
+		if (eventType == null) {
+			eventType = Constants.EOD ;
+		}
+		
 		DataEvent dataEvent = new DataEvent();
 		dataEvent.setTemplateId(dataTemplate.getTemplateId());
 		dataEvent.setBusinessDate(Date.valueOf(businessDate));
 		dataEvent.setFileName(dataTemplate.getTemplateName());
-		dataEvent.setStatus("Ready");
-		dataEvent.setStatusDescription("Triggered");
 		dataEvent.setCreationTime(new java.util.Date());
 		dataEvent.setLastModifiedTime(new java.util.Date());
 		dataEvent.setEventType(eventType);
-		dataEvent.setLastModifiedBy("SYSTEM");
+		dataEvent.setLastModifiedBy(Constants.SYSTEM);
 		dataEvent.setParams(params);
-
-		return this.dataEventRepository.save(dataEvent);
+		dataEvent.setStatus(DataPublisherConstants.DB_STATUS_READY);
+		dataEvent.setStatusDescription(Constants.TRIGGERED);
+		
+		
+		return dataEvent;
 	}
 
 	@Override
@@ -60,18 +82,9 @@ public class DataEventServiceImpl implements DataEventService {
 			eventType = "EOD";
 		}
 		DataTemplate dataTemplate = this.dataTemplateService.findDataTemplateByName(templateName);
-		DataEvent dataEvent = new DataEvent();
-		dataEvent.setTemplateId(dataTemplate.getTemplateId());
-		dataEvent.setBusinessDate(Date.valueOf(businessDate));
-		dataEvent.setFileName(dataTemplate.getTemplateName());
+		DataEvent dataEvent = getDataEvent(businessDate, eventType, params, dataTemplate);
 		dataEvent.setStatus(status);
-		dataEvent.setStatusDescription(status);
-		dataEvent.setCreationTime(new java.util.Date());
-		dataEvent.setLastModifiedTime(new java.util.Date());
-		dataEvent.setEventType(eventType);
-		dataEvent.setLastModifiedBy("SYSTEM");
-		dataEvent.setParams(params);
-
+		dataEvent.setStatusDescription(DataPublisherConstants.DB_STATUS_PENDING);
 		return this.dataEventRepository.save(dataEvent);
 	}
 

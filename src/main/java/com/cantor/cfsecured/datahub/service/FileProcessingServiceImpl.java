@@ -223,7 +223,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				Iterable<DataEventTask> dataEventTaskListInserted =  dataEventTaskRepository.saveAll(dataEventTaskList);
 				log.info(" Publishing the file content to  KAFKA after file reading for {} ",(System.currentTimeMillis()- startTime));
 				
-				if( !Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())) {
+				if( !Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())
+						&& !Constants.REST.equals(dataTemplate.getDistributionType())) {
 					
 					
 						Producer<String, String> producer = kafkaPublisherService.initialize();

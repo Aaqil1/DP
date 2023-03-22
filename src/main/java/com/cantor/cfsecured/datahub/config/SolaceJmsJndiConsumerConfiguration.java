@@ -1,17 +1,12 @@
 package com.cantor.cfsecured.datahub.config;
 
 import java.util.Properties;
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
-import java.io.UnsupportedEncodingException;
 
 import javax.jms.ConnectionFactory;
 import javax.naming.Context;
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -25,9 +20,7 @@ import org.springframework.jndi.JndiTemplate;
 @EnableJms
 @Configuration
 public class SolaceJmsJndiConsumerConfiguration {
-	
-    	private static final Logger logger = LoggerFactory.getLogger(SolaceJmsJndiConsumerConfiguration.class);
-	
+		
 		@Value("${solace.jms.connectionFactoryJndiName}")
 	    private String connectionFactoryJndiName;
 		
