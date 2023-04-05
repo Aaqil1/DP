@@ -64,4 +64,6 @@ public final class Constants {
 	public static final String QUEUE = "Queue";
 	public static final String REST = "REST";
 	
+	public static final String TICKET_FEE_CALCULATOR = "TICKET_FEE_CALCULATOR";
+	public static final String TICKET_FEE_EOD = "TICKET_FEE_EOD";
 }

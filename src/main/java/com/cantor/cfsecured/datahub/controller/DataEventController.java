@@ -145,4 +145,22 @@ public class DataEventController {
 		
 	}
 	
+	@RequestMapping(value = "/trigger/ticketfeecalculation", method = RequestMethod.GET)
+	public String triggerDailyJobforTicketfeeCalculation(@RequestParam("BusinessDate") Date businessDate,
+			@RequestParam(required = false) String accountNumber) {
+
+		log.info("Ticketfee - triggering ticketfee job for {}", businessDate);
+
+		if (StringUtils.isEmpty(accountNumber)) {
+			accountNumber = Constants.ALL;
+		}
+
+		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
+		paramMap.put("accountNumber", accountNumber);
+		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+		this.dataEventService.createDataEvent(Constants.TICKET_FEE_EOD, businessDate.toLocalDate(), "EOD", params);
+		return "SUCCESS";
+
+	}
+	
 }
