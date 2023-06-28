@@ -40,7 +40,7 @@ public interface DataEventRepository extends CrudRepository<DataEvent, Integer> 
 	
 	
 	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent with (nolock) where dataEvent.status = 'Ready' "
-			+ "and dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates where templateType='REST' "
+			+ "and dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates with (nolock) where templateType='REST' "
 			+ "and sourceType='DB')")
 	List<DataEvent> getReadyRestTemplateEvents();
 }
