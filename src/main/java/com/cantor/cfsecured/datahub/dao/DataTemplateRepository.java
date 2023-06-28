@@ -9,7 +9,7 @@ import com.cantor.cfsecured.datahub.model.DataTemplate;
 @Repository
 public interface DataTemplateRepository extends CrudRepository<DataTemplate, Integer> {
 
-	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataTemplates where sourcePath = ?1")
+	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataTemplates with (nolock) where sourcePath = ?1")
 	Iterable<DataTemplate> findBySourcePath(String sourcePath);
 	
 	DataTemplate findFirstByTemplateName(String templateName);

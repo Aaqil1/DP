@@ -15,21 +15,21 @@ import com.cantor.cfsecured.datahub.utils.SQLUtils;
 
 public interface DataEventRepository extends CrudRepository<DataEvent, Integer> {
 
-	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent where dataEvent.templateId = ?1 and dataEvent.FileName=?2 and dataEvent.status != 'Failed'")
+	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent with (nolock) where dataEvent.templateId = ?1 and dataEvent.FileName=?2 and dataEvent.status != 'Failed'")
 	List<DataEvent> getFileProcessingStatus(Integer templateId, String fileName);
 	
-	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent where dataEvent.status = 'Ready' and dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates where templateType='SQL' and sourceType='DB')")
+	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent with (nolock) where dataEvent.status = 'Ready' and dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates where templateType='SQL' and sourceType='DB')")
 	List<DataEvent> getDBDataEventsInReady();
 	
 	@Procedure(procedureName = "CPS_ODS.dbo.CreateDataEventTasks")
 	void createDataEventTasks(@Param("eventId")int eventId);
 	
-	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent where dataEvent.status = ?1 and "
-			+ " dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates where templateType='CSLJob') "
+	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent with (nolock) where dataEvent.status = ?1 and "
+			+ " dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates with (nolock) where templateType='CSLJob') "
 			+ " order by businessDate asc ")
 	List<DataEvent> getCslDataEventsByStatus(String status);
 	
-	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent where dataEvent.status = ?1 order by eventid desc ")
+	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent with (nolock) where dataEvent.status = ?1 order by eventid desc ")
 	List<DataEvent> getCslDataPendingEventsByStatus(String status);
 	
 	@Transactional("transactionManager")
@@ -39,7 +39,7 @@ public interface DataEventRepository extends CrudRepository<DataEvent, Integer> 
 			@Param("params")String params,@Param("fromDate")LocalDate fromDate,@Param("toDate") LocalDate toDate);
 	
 	
-	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent where dataEvent.status = 'Ready' "
+	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent with (nolock) where dataEvent.status = 'Ready' "
 			+ "and dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates where templateType='REST' "
 			+ "and sourceType='DB')")
 	List<DataEvent> getReadyRestTemplateEvents();
