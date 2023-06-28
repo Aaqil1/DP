@@ -18,7 +18,7 @@ public interface DataEventRepository extends CrudRepository<DataEvent, Integer> 
 	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent with (nolock) where dataEvent.templateId = ?1 and dataEvent.FileName=?2 and dataEvent.status != 'Failed'")
 	List<DataEvent> getFileProcessingStatus(Integer templateId, String fileName);
 	
-	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent with (nolock) where dataEvent.status = 'Ready' and dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates where templateType='SQL' and sourceType='DB')")
+	@Query(nativeQuery=true, value="Select * from CPS_ODS.dbo.DataEvent dataEvent with (nolock) where dataEvent.status = 'Ready' and dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates with (nolock) where templateType='SQL' and sourceType='DB')")
 	List<DataEvent> getDBDataEventsInReady();
 	
 	@Procedure(procedureName = "CPS_ODS.dbo.CreateDataEventTasks")
