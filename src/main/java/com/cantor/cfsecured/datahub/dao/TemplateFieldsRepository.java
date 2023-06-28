@@ -11,6 +11,6 @@ import com.cantor.cfsecured.datahub.model.TemplateFields;
 @Repository
 public interface TemplateFieldsRepository extends CrudRepository<TemplateFields, Integer> {
 
-	@Query(nativeQuery=true, value="SELECT * FROM CPS_ODS.dbo.TemplateFields templateFields WHERE templateFields.templateId = ?1 ORDER BY templateFields.fieldId ASC")
+	@Query(nativeQuery=true, value="SELECT * FROM CPS_ODS.dbo.TemplateFields templateFields with (nolock) WHERE templateFields.templateId = ?1 ORDER BY templateFields.fieldId ASC")
 	List<TemplateFields> findByTemplateid(Integer templateId);
 }

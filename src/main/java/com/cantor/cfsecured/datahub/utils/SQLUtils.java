@@ -2,27 +2,27 @@ package com.cantor.cfsecured.datahub.utils;
 
 public final class SQLUtils {
 	
-	public static final String DATA_EVENT_BY_STATUS = " Select * from CPS_ODS.dbo.DataEventTask t "
-			+ " INNER JOIN CPS_ODS..DataEvent e "
+	public static final String DATA_EVENT_BY_STATUS = " Select * from CPS_ODS.dbo.DataEventTask t with (nolock) "
+			+ " INNER JOIN CPS_ODS..DataEvent e with (nolock) "
 			+ " ON t.eventId =e.eventId "
-			+ " AND e.templateId IN (SELECT templateId FROM DataTemplates where sourceType = 'CSLJob') "
+			+ " AND e.templateId IN (SELECT templateId FROM DataTemplates with (nolock) where sourceType = 'CSLJob') "
 			+ " where t.status = ?1 ";
 
-	public static final String PREV_TASK_BY_SEQ = "Select * from CPS_ODS.dbo.DataEventTask where msgRefId = ?1 and creationTime >= ?2 ";
+	public static final String PREV_TASK_BY_SEQ = "Select * from CPS_ODS.dbo.DataEventTask with (nolock) where msgRefId = ?1 and creationTime >= ?2 ";
 
 	public static final String SPROC_COPY_EOD_DERIVED_POS = "{CALL CPS_DW..LoadDerivedPosTaxlotsToEod(:businessDate)}";
 	
-	public static final String GET_DEPENDENCY_TASK ="select * from CPS_ODS..DataEventTaskDependency WHERE taskId = ?1 ";
+	public static final String GET_DEPENDENCY_TASK ="select * from CPS_ODS..DataEventTaskDependency with (nolock) WHERE taskId = ?1 ";
 	
-	public static final String GET_EVENT_DEF = "select * from DataEventTaskDef where eventtemplateId = ?1 ";
+	public static final String GET_EVENT_DEF = "select * from DataEventTaskDef with (nolock) where eventtemplateId = ?1 ";
 	
-	public static final String GET_ALL_CSL_EVENTS = "select * from DataEventTaskDef where eventtemplateId  <> 0 Order by Seq  ";
+	public static final String GET_ALL_CSL_EVENTS = "select * from DataEventTaskDef with (nolock) where eventtemplateId  <> 0 Order by Seq  ";
 	
-	public static final String GET_EVENTS_BY_CSL_TEMPLATE = "select * from CPS_ODS..DataEventTaskDef where templateId = ?1 Order by Seq ";
+	public static final String GET_EVENTS_BY_CSL_TEMPLATE = "select * from CPS_ODS..DataEventTaskDef with (nolock) where templateId = ?1 Order by Seq ";
 	
-	public static final String GET_EVENT_DEPENDENCY_BY_EVENT  ="select * from CPS_ODS..DataEventDependency where eventId = ?1 ";
+	public static final String GET_EVENT_DEPENDENCY_BY_EVENT  ="select * from CPS_ODS..DataEventDependency with (nolock) where eventId = ?1 ";
 	
-	public static final String GET_EVENT_DEPENDENCY_BY_DEPENDENTS = " select * from CPS_ODS..DataEventDependency "
+	public static final String GET_EVENT_DEPENDENCY_BY_DEPENDENTS = " select * from CPS_ODS..DataEventDependency with (nolock) "
 			+ " where dependentEventId =?1 order by eventId desc ";
 	
 	public static final String CREATE_DATA_EVENTS_FOR_RANGE = " INSERT INTO CPS_ODS..DataEvent "
@@ -34,12 +34,12 @@ public final class SQLUtils {
 			+ "	 FROM CPS_RDS..BusinessDayDim WHERE knowdate BETWEEN :fromDate and :toDate) "
 			+ "	 AS t ORDER BY BusinessDate ";
 	
-	public static final String IS_HFT_ACCOUNT = " select isHft from CPS_RDS..Account where AcctNbr=?1 ";
+	public static final String IS_HFT_ACCOUNT = " select isHft from CPS_RDS..Account with (nolock) where AcctNbr=?1 ";
 
-	public static final String IS_STOCK_AVAILABLE_ACCOUNT = " select count(1) from CPS_DW..FCT_STK_ACTIVITY where AcctNbr=?1 "
+	public static final String IS_STOCK_AVAILABLE_ACCOUNT = " select count(1) from CPS_DW..FCT_STK_ACTIVITY with (nolock) where AcctNbr=?1 "
 			+ " and entrydate between ?2 and ?3 ";
 
-	public static final String IS_STOCK_AVAILABLE_ACCOUNT_PRODUCT = " select count(1) from CPS_DW..FCT_STK_ACTIVITY where AcctNbr=?1 "
+	public static final String IS_STOCK_AVAILABLE_ACCOUNT_PRODUCT = " select count(1) from CPS_DW..FCT_STK_ACTIVITY with (nolock) where AcctNbr=?1 "
 			+ "  and ProductDimID =?2 and entrydate between ?3 and ?4 ";
 	
 	public static final String IS_FCT_TRADE_ACCOUNT = " select COUNT(1) from CPS_DW..FCT_TRADE_ACTIVITY with (nolock) where AcctNbr=?1 "
