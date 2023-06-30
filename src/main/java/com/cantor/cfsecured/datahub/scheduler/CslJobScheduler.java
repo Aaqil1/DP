@@ -4,7 +4,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -127,25 +126,22 @@ public class CslJobScheduler {
 	}
 
 	private void checkAndExcutePostProcess(DataEvent event) {
-
-		if (Constants.COMPLETED.equalsIgnoreCase(event.getStatus())) {
+		
+		
+		if(Constants.COMPLETED.equalsIgnoreCase(event.getStatus())) {
 			DataTemplate template = templateService.getDataTemplateById(event.getTemplateId());
-
-			if (StringUtils.isNotBlank( template.getProperties())) {
-				DataTemplateProperties templateProperties = ObjectMapperUtil.readValues(template.getProperties(),
-						DataTemplateProperties.class);
-
-				if (templateProperties != null
-						&& Constants.CLIENT_VISIBLE_Y == templateProperties.getPostProcessRequired()) {
-
-					long start = System.currentTimeMillis();
-					PostProcessor processor = readerRuleFactory.getPostProcessor(templateProperties.getPostProcessor());
-					processor.postProcessDataEvent(event, template);
-					long timeTaken = (System.currentTimeMillis() - start) / 1000;
-					log.info("Post processing completed for the event {} , in {} seconds", event.getEventId(),
-							timeTaken);
-
-				}
+			
+			DataTemplateProperties templateProperties = ObjectMapperUtil.readValues(template.getProperties(),
+					DataTemplateProperties.class);
+			
+			if (templateProperties != null && Constants.CLIENT_VISIBLE_Y == templateProperties.getPostProcessRequired()) {
+				
+				long start = System.currentTimeMillis();
+				PostProcessor processor = readerRuleFactory.getPostProcessor(templateProperties.getPostProcessor());
+				processor.postProcessDataEvent(event , template);
+				long timeTaken = (System.currentTimeMillis() - start) / 1000;
+				log.info("Post processing completed for the event {} , in {} seconds", event.getEventId(), timeTaken);
+				
 			}
 		}
 	}
@@ -191,10 +187,10 @@ public class CslJobScheduler {
 		List<DataEvent> dataEvents = dataEventService
 				.getCslDataPendingEventsByStatus(DataPublisherConstants.DB_STATUS_PENDING);	
 		if (!dataEvents.isEmpty()) {        
-			//Comparator<DataEvent> eventAsc = (e1, e2) -> Integer.compare(e1.getEventId(), e2.getEventId());
-			//dataEvents = dataEvents.stream().sorted(eventAsc).collect(Collectors.toList());
-			//dataEvents.stream().forEach(event -> processPendingStateEvent(event));
-			processPendingStateEvent(dataEvents.get(dataEvents.size()-1));
+			Comparator<DataEvent> eventAsc = (e1, e2) -> Integer.compare(e1.getEventId(), e2.getEventId());
+			dataEvents = dataEvents.stream().sorted(eventAsc).collect(Collectors.toList());
+
+			dataEvents.stream().forEach(event -> processPendingStateEvent(event));
 		}
 
 		log.info("End processing csljobs  - Pending");

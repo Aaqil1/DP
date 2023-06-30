@@ -181,7 +181,7 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 			} else {
 				dataEvent.setStatusDescription(description);
 			}
-			e.printStackTrace();
+			log.error(" Error in processing {} event due to {} ", dataEvent, e);
 		}
 
 		finally {
@@ -252,8 +252,6 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 			log.error("Exception while generationg JSON String ");
 			ex.printStackTrace();
 		}
-
-		log.info("JSON to Publish  -> {}", obj.toString());
 
 		return obj.toString();
 	}

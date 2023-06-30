@@ -30,7 +30,7 @@ public class BenchMarkRateLoadHandler implements RestApiResults {
 		// object -> Map
 		if (apiResults != null) {
 			Map<Integer, Object> resultMap = oMapper.convertValue(apiResults, Map.class);
-			log.info("got records from restAPI" + resultMap.size());
+			log.info("got records from restAPI {}" , resultMap.size());
 
 			Map<Integer, Object> ratesMap = (Map<Integer, Object>) resultMap.get("rates");
 			Map<Integer, Object> definitionsMap = (Map<Integer, Object>) resultMap.get("definitions");
