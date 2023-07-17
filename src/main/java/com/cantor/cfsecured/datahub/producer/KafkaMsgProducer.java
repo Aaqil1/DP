@@ -41,7 +41,6 @@ public class KafkaMsgProducer {
 	
 	 producer.send(new ProducerRecord<String, String>(topicName, Integer.toString(msg.length()), 
 	        		msg));
-	 log.info("Message sent successfully");
 	    
 	}
 	

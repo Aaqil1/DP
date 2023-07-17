@@ -31,6 +31,8 @@ public class SpacDataHandler implements RestApiResults {
 	public List<Object> getRestApiResults(Integer templateId, Object apiResults, String businessDate,
 			Integer dataEventId) {
 
+		log.info(" Start to create tasks for Spac Data event {}", dataEventId);
+
 		List<Object> objArray = (List<Object>) apiResults;
 
 		return objArray.stream().map(share -> getSpacData(share, dataEventId, templateId)).collect(Collectors.toList());
