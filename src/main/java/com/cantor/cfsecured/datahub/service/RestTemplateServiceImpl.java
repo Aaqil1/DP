@@ -55,6 +55,9 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 	
 	@Autowired
 	private RestLoginService restLoginService;
+	
+	@Autowired
+	private LoggingService loggingService;
 
 	public RestApiResults getFileProcessingClass(String bean) {
 		return (RestApiResults) applicationContext.getBean(bean);
@@ -65,6 +68,7 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 	@SuppressWarnings({ "unchecked" })
 	@Override
 	public void processRestEvents(DataEvent dataEvent) {
+		Integer recordCount = 0;
 
 		log.info("processing Rest data event id {}", dataEvent.getEventId());
 		long startTime = System.currentTimeMillis();
@@ -111,14 +115,18 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 			}
 			// processing the api results
 			if (objArrList.size() > 0) {
+				loggingService.startLog(dataTemplate.getTemplateName(), dataTemplate.getTemplateId(), businessDate,
+						dataEvent.getEventId());
 
-				log.info("Got from Rest API for Template id" + dataTemplate.getTemplateName() + " with size of"
-						+ objArrList.size());
 				for (Object obj : objArrList) {
 
 					status = DataPublisherConstants.DB_STATUS_PUBLISHED;
 					statusDescription = "Valid record found as required fields are Present";
 					if (dataEvent.getEventId() != null && dataTemplateId != null) {
+						recordCount++;
+						if (recordCount % 100 == 0)
+							loggingService.displayLogs(dataTemplate.getTemplateName(), dataTemplate.getTemplateId(),
+									businessDate, dataEvent.getEventId(), recordCount);
 						DataEventTask dataEventTask = createDataEventTask(dataEvent.getEventId(), obj, status,
 								statusDescription);
 						dataEventTaskList.add(dataEventTask);
@@ -173,6 +181,9 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
 
 			}
+			loggingService.endLog(dataTemplate.getTemplateName(), dataTemplate.getTemplateId(), businessDate,
+					dataEvent.getEventId());
+			
 		} catch (Exception e) {
 			dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
 			String description = e.getMessage();
