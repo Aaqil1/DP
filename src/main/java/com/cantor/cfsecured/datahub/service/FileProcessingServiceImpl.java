@@ -85,11 +85,13 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	@Autowired
 	private ETFSecuritiesService etfSecuritiesService;
 	
+	@Autowired
+	private LoggingService loggingService;
 
+	private Integer recordCount = 0;	
+	
 	@Override
-	public File getLatestFile(String sharedFolderLocation, String fileName) throws URISyntaxException {
-
-		log.info("Entering method getLatestFile for location {}  with file name {}", sharedFolderLocation, fileName);
+	public File getLatestFile(String sharedFolderLocation, String fileName) throws URISyntaxException {		
 
 		File sharedFolder = new File(new URI("file://" + sharedFolderLocation));
 
@@ -109,8 +111,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			if (lastModifiedFile.lastModified() < files[i].lastModified()) {
 				lastModifiedFile = files[i];
 			}
-		}
-		log.info("Exiting method getLatestFile for location {}  with file name {}", sharedFolderLocation, fileName);
+		}		
 		return lastModifiedFile;
 
 	}
@@ -191,8 +192,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			}
 			int index = latestFile.getName().lastIndexOf('.');
 			boolean isValidFileExt = dataTemplate.getSourceType()
-					.equalsIgnoreCase(latestFile.getName().substring(index + 1));
-			log.info("file extention {}", latestFile.getName().substring(index + 1));
+					.equalsIgnoreCase(latestFile.getName().substring(index + 1));			
 			boolean isValidFile;
 
 			if (!isEtfFile) {
@@ -224,14 +224,23 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				log.info(" Publishing the file content to  KAFKA after file reading for {} ",(System.currentTimeMillis()- startTime));
 				
 				if( !Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())
-						&& !Constants.REST.equals(dataTemplate.getDistributionType())) {
-					
-					
+						&& !Constants.REST.equals(dataTemplate.getDistributionType())) {					
+
+					loggingService.startLog(dataTemplate.getTemplateName(), dataTemplate.getTemplateId(),
+							String.valueOf(dataEvent.getBusinessDate()), dataEvent.getEventId());
+
 						Producer<String, String> producer = kafkaPublisherService.initialize();
 						StreamSupport.stream(dataEventTaskListInserted.spliterator(), Boolean.FALSE)
 							.filter(task-> DataPublisherConstants.DB_STATUS_PUBLISHED.equals(task.getStatus()))
 							.forEach(dataEventTask ->{
-								String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
+									recordCount++;
+									if (recordCount % 100 == 0)
+										loggingService.displayLogs(dataTemplate.getTemplateName(),
+												dataTemplate.getTemplateId(),
+												String.valueOf(dataEvent.getBusinessDate()), dataEvent.getEventId(),
+												recordCount);
+
+									String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
 								kafkaPublisherService.sendMsgToKafka(producer,dataTemplate.getDistributionInfo(), updatedJson);
 								publishedTaskId = dataEventTask.getTaskId();
 							});
@@ -268,6 +277,9 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 
 				}
 			}
+			recordCount = 0;
+			loggingService.endLog(dataTemplate.getTemplateName(), dataTemplate.getTemplateId(),
+					String.valueOf(dataEvent.getBusinessDate()), dataEvent.getEventId());			
 
 		} catch (Exception e) {
 			dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
@@ -313,10 +325,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			moveFile(latestFile, path);
 			deleteFile(latestFile);
 		}
-		
-		
-		log.info("Exiting method readFile");
-
 	}
 
 	
@@ -451,7 +459,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 
 	@Override
 	public void copyFile(File sourceFile) {
-		log.info("Entering method copy File");
 		String destDir = "C:\\Users\\AG100152\\FileCopyTesting";
 		InputStream is = null;
 		OutputStream os = null;
@@ -478,9 +485,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			}
 
 		}
-
-		log.info("exiting method copy File");
-
 	}
 
 	private String getTheJSONString(Integer templateId, List<TemplateFields> templateFieldFields, String[] nextLine) {
@@ -549,10 +553,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	}
 
 	@Override
-	public boolean isValidFileFormat(String[] headers, List<TemplateFields> templateFields) {
-		log.info("Entering method isValidFileFormat ");
+	public boolean isValidFileFormat(String[] headers, List<TemplateFields> templateFields) {		
 		if (headers != null && headers.length == templateFields.size()) {
-			log.info("Exiting method isValidFileFormat ---------> valid file case ");
 			return true;
 		}
 
@@ -561,8 +563,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	}
 
 	@Override
-	public void moveFile(File latestFile, Path destinationDir) {
-		log.info("Entering method moveFile");
+	public void moveFile(File latestFile, Path destinationDir) {	
 
 		File destFile = null;
 		InputStream inStream = null;
@@ -598,8 +599,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			log.error("Exception caught while moving file to other directory ");
 			e.printStackTrace();
 		}
-
-		log.info("Exiting method moveFile");
 	}
 
 	@Override
@@ -629,10 +628,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	@Override
 	public DataEventTask populateTemplateEventTask(Integer eventId, String jsonMsg, String status,
 			String statusDescription) {
-		log.info("Entering the method populateTemplateEventTask ");
 		DataEventTask dataEventTask = createDataEventTask(eventId, jsonMsg, status, statusDescription);
 		dataEventTaskRepository.save(dataEventTask);
-		log.info("Exiting the method populateTemplateEventTask ");
 		return dataEventTask;
 	}
 
@@ -651,7 +648,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 
 	@Override
 	public void deleteFile(File latestFile) {
-		log.info("Entering the method deleteFile ");
 		Path fileDeletionPath = Paths.get(latestFile.getAbsolutePath());
 		try {
 			Files.delete(fileDeletionPath);
@@ -659,8 +655,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			log.error("Exception while deleting the File {}" + latestFile.getName());
 			e.printStackTrace();
 		}
-
-		log.info("Exiting the method deleteFile ");
 	}
 
 	@Override
