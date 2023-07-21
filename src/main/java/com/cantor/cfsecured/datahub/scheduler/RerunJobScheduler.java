@@ -22,7 +22,6 @@ public class RerunJobScheduler {
 		
 		rerunJobService.processAllReadyRecords();
 		
-		log.info("Exiting RerunJobScheduler {}", System.currentTimeMillis());
 	}
 	
 	

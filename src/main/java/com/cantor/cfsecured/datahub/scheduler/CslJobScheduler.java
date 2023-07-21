@@ -69,7 +69,6 @@ public class CslJobScheduler {
 			dataEvents.stream().forEach(event -> updateProcessingEvent(event));
 		}
 
-		log.info("End updating csljobs  - Processing");
 
 	}
 
@@ -193,7 +192,6 @@ public class CslJobScheduler {
 			dataEvents.stream().forEach(event -> processPendingStateEvent(event));
 		}
 
-		log.info("End processing csljobs  - Pending");
 
 	}
 

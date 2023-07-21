@@ -32,11 +32,9 @@ public class TemplateReaderScheduler {
 	// @Scheduled(cron="0/30 * * * * *")
 	@Scheduled(fixedDelay = 30000)
 	public void getDataTemplateMap() {
-		log.info("Entering TemplateReaderScheduler {}", System.currentTimeMillis());
 
 		startFileWatcher();
 
-		log.info("Exiting TemplateReaderScheduler {}", System.currentTimeMillis());
 	}
 
 	private void startFileWatcher() {
@@ -62,7 +60,7 @@ public class TemplateReaderScheduler {
 			}
 		}
 
-		log.info("size of source path list {}", fileWatchDir);
+	
 		Iterator<String> watchItr = fileWatchDir.iterator();
 		while (watchItr.hasNext()) {
 			String sourcePath = watchItr.next();

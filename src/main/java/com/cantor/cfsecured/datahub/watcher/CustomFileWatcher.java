@@ -55,7 +55,6 @@ public class CustomFileWatcher {
 	
 	@Async
 	public void execute(String sourcePath) {
-		log.info("Entering execute Method of CustomFileWatcher ");
 	
 		Iterable<DataTemplate> dataTemplates = dataTemplateService.getTemplatesBySourcePath(sourcePath); 
 		List<String> validFiles = getValidTemplateSourceName(dataTemplates);
@@ -128,7 +127,6 @@ public class CustomFileWatcher {
 	}
 	
 	private DataTemplate prepareFileProcessingData(Iterable<DataTemplate> dataTemplates, String fileName) {
-		log.info("Entering method prepareFileProcessingData ");
 		
 		Optional<DataTemplate> optionalTemplate = StreamSupport.stream(dataTemplates.spliterator(), Boolean.FALSE)
 		.filter(template-> ((fileName.startsWith(template.getSourceName())) || (fileName.matches(template.getSourceName()))) &&
