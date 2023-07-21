@@ -21,7 +21,7 @@ public class PendingJobScheduler {
 		
 		pendingJobService.processAllPendingRecords();
 		
-		log.info("Exiting PendingJobScheduler {}", System.currentTimeMillis());
+		
 	}
 	
 }
