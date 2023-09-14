@@ -87,9 +87,11 @@ public class CslGroupScheduler {
 				DataTemplate dataTemplate = dataTemplateRepository.findById(definition.getEventTemplateId())
 						.orElseThrow(() -> new RuntimeException("DataTemplate not found with id " + event.getTemplateId()));
 
-				List<DataEvent> dataEventList = dataEventService
-						.getCslDataPendingEventsByStatus(DataPublisherConstants.DB_STATUS_PENDING);
+				List<Integer> templateIds = getGroupTemplateIds(event, cslEvents);
 
+				List<DataEvent> dataEventList = dataEventService
+						.getCslDataGroupPendingEventsByTemplateStatus(DataPublisherConstants.DB_STATUS_PENDING, templateIds);
+				
 				CslHandler cslJobHandler = readerRuleFactory.getCslJobHandler(definition.getTaskHandler());
 				DataEvent cslEventReady = cslJobHandler.createSubType(dataEventList, dataTemplate, event);
 				
@@ -106,8 +108,15 @@ public class CslGroupScheduler {
 			dataEventService.updateDataEvent(event, DataPublisherConstants.DB_STATUS_PROCESSING, "Created Events !");
 		}catch (Exception e) {
 			e.printStackTrace();
-			log.info(" Error in csl process group job ", e);
+			log.error(" Error in csl process group job {} ", e);
 		}
+	}
+
+	private List<Integer> getGroupTemplateIds(DataEvent event, List<DataEventTaskDef> cslEvents) {
+		List<Integer> templateIds = cslEvents.stream().map(csl -> csl.getEventTemplateId())
+				.collect(Collectors.toList());
+		templateIds.add(event.getTemplateId());
+		return templateIds;
 	}
 
 }

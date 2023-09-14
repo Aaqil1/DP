@@ -43,4 +43,8 @@ public interface DataEventRepository extends CrudRepository<DataEvent, Integer> 
 			+ "and dataEvent.templateId in (select templateId from CPS_ODS.dbo.DataTemplates with (nolock) where templateType='REST' "
 			+ "and sourceType='DB')")
 	List<DataEvent> getReadyRestTemplateEvents();
+	
+	@Query(nativeQuery = true, value = SQLUtils.GET_CSL_EVENTS_BY_TEMPLATE_STATUS)
+	List<DataEvent> getCslDataGroupPendingEventsByTemplateStatus(String status, List<Integer> templateIds);
+
 }

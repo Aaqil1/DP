@@ -35,4 +35,6 @@ public interface DataEventService {
 			@NonNull LocalDate fromDate,@NonNull LocalDate toDate,String params);
 	
 	boolean checkIfProcessingForValidDate(Date date) ;
+	
+	List<DataEvent> getCslDataGroupPendingEventsByTemplateStatus(String status, List<Integer> templateIds);
 }

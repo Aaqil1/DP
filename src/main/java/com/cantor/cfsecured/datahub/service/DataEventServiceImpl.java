@@ -147,4 +147,11 @@ public class DataEventServiceImpl implements DataEventService {
 	}
 
 
+	@Override
+	public List<DataEvent> getCslDataGroupPendingEventsByTemplateStatus(String status, List<Integer> templateIds) {
+		// TODO Auto-generated method stub
+		return dataEventRepository.getCslDataGroupPendingEventsByTemplateStatus(status, templateIds);
+	}
+
+
 }
