@@ -64,4 +64,7 @@ public final class SQLUtils {
 			+ "															group by StartDate,AcctNbr  \r\n"
 			+ "															order by StartDate,AcctNbr";
 
+	
+	public static final String GET_CSL_EVENTS_BY_TEMPLATE_STATUS = "Select * from CPS_ODS.dbo.DataEvent dataEvent with (nolock) where dataEvent.status = ?1 and dataEvent.templateId in (?2) order by eventid desc ";
+	
 }
