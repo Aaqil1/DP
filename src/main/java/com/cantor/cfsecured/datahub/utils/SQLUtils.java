@@ -57,12 +57,7 @@ public final class SQLUtils {
 			"												and status = 'Approved' and ActiveFlag = 'Y'\r\n" + 
 			"												group by AcctNbr,GradeId,EffectiveStartDt\r\n" + 
 			"												order by AcctNbr,EffectiveStartDt";
-	/*public static final String GET_BILLING_RATES_CONFIG_EOD = "declare @input datetime = ?1 \r\n"
-	        + " select AcctNbr,StartDate from CPS_RDS..BillingRates where cast(lastModDate as date) = @input and StartDate < @input   \r\n"
-			+ "															and EndDate >=@input  \r\n"
-			+ "															and status = 'Approved' and ActiveFlag = 'Y'  \r\n"
-			+ "															group by StartDate,AcctNbr  \r\n"
-			+ "															order by StartDate,AcctNbr"; */
+			
 	public static final String GET_BILLING_RATES_CONFIG_EOD = "declare @input datetime = ?1 \r\n"
 			+ "                                                declare @int_date bigint \r\n" 
 			+ "                                                declare @startofMonth datetime \r\n"
