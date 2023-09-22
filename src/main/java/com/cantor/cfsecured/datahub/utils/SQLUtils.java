@@ -57,12 +57,15 @@ public final class SQLUtils {
 			"												and status = 'Approved' and ActiveFlag = 'Y'\r\n" + 
 			"												group by AcctNbr,GradeId,EffectiveStartDt\r\n" + 
 			"												order by AcctNbr,EffectiveStartDt";
+			
 	public static final String GET_BILLING_RATES_CONFIG_EOD = "declare @input datetime = ?1 \r\n"
-			+ " select AcctNbr,StartDate from CPS_RDS..BillingRates where cast(lastModDate as date) = @input and StartDate < @input   \r\n"
-			+ "															and EndDate >=@input  \r\n"
-			+ "															and status = 'Approved' and ActiveFlag = 'Y'  \r\n"
-			+ "															group by StartDate,AcctNbr  \r\n"
-			+ "															order by StartDate,AcctNbr";
+			+ "                                                declare @int_date bigint \r\n" 
+			+ "                                                declare @startofMonth datetime \r\n"
+			+ "                                                select @startofMonth = @input-DAY(@input)+1 \r\n"
+			+ " select distinct AcctNbr,case when StartDate < @startofMonth then Convert(varchar(20), @startofMonth,23) else Convert(varchar(20), StartDate,23) end as StartDate from CPS_RDS..BillingRates \r\n"
+			+ " where cast(lastModDate as date) = @input and StartDate < @input \r\n"  
+			+ " and EndDate >=@input and status = 'Approved' and ActiveFlag = 'Y' and CreateDate >= @input \r\n"
+			+ " group by StartDate,AcctNbr order by StartDate,AcctNbr";
 
 	
 	public static final String GET_CSL_EVENTS_BY_TEMPLATE_STATUS = "Select * from CPS_ODS.dbo.DataEvent dataEvent with (nolock) where dataEvent.status = ?1 and dataEvent.templateId in (?2) order by eventid desc ";
