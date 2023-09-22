@@ -65,6 +65,7 @@ public final class SQLUtils {
 			+ "															order by StartDate,AcctNbr"; */
 	public static final String GET_BILLING_RATES_CONFIG_EOD = "declare @input datetime = ?1 \r\n"
 			+ "                                                declare @int_date bigint \r\n" 
+			+ "                                                declare @startofMonth datetime \r\n"
 			+ "                                                select @startofMonth = @input-DAY(@input)+1 \r\n"
 			+ " select distinct AcctNbr,case when StartDate < @input then @startofMonth else StartDate end as StartDate from CPS_RDS..BillingRates \r\n"
 			+ " where cast(lastModDate as date) = @input and StartDate < @input \r\n"  
