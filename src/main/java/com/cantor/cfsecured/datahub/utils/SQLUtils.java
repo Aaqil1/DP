@@ -62,7 +62,7 @@ public final class SQLUtils {
 			+ "                                                declare @int_date bigint \r\n" 
 			+ "                                                declare @startofMonth datetime \r\n"
 			+ "                                                select @startofMonth = @input-DAY(@input)+1 \r\n"
-			+ " select distinct AcctNbr,case when StartDate < @input then @startofMonth else StartDate end as StartDate from CPS_RDS..BillingRates \r\n"
+			+ " select distinct AcctNbr,case when StartDate < @startofMonth then Convert(varchar(20), @startofMonth,23) else Convert(varchar(20), StartDate,23) end as StartDate from CPS_RDS..BillingRates \r\n"
 			+ " where cast(lastModDate as date) = @input and StartDate < @input \r\n"  
 			+ " and EndDate >=@input and status = 'Approved' and ActiveFlag = 'Y' and CreateDate >= @input \r\n"
 			+ " group by StartDate,AcctNbr order by StartDate,AcctNbr";
