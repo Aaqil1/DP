@@ -1,4 +1,4 @@
-package com.cantor.cfsecured.datahub.config;
+/*package com.cantor.cfsecured.datahub.config;
 
 import javax.persistence.EntityManagerFactory;
 import javax.sql.DataSource;
@@ -52,3 +52,4 @@ public class BillingDatabaseConfiguration {
 	    }
 		
 }
+*/
