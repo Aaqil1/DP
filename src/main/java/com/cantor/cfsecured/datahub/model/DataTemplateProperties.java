@@ -12,4 +12,7 @@ public class DataTemplateProperties {
 	
 	@JsonProperty("postProcessor")
 	private String postProcessor;
+
+	@JsonProperty("skipHeaders")
+	private String skipHeaders;
 }

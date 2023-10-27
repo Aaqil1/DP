@@ -24,6 +24,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
+import com.cantor.cfsecured.datahub.model.*;
+import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
+import lombok.SneakyThrows;
 import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -158,11 +161,20 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		boolean fileReadingSuccessful = false;
 		boolean errorReadingFile = false;
 		boolean publishingSuccessful = false;
-		
+
 		try {
-			csvReader = new CSVReaderBuilder(new FileReader(latestFile))
-					// .withSkipLines(1)
-					.withCSVParser(parser).build();
+			DataTemplateProperties templateProperties = ObjectMapperUtil.readValues(dataTemplate.getProperties(),
+					DataTemplateProperties.class);
+			Integer skipHeaderCount=0;
+					if(templateProperties != null && StringUtils.hasText(templateProperties.getSkipHeaders())) {
+							skipHeaderCount = Integer.parseInt(templateProperties.getSkipHeaders());
+							csvReader = new CSVReaderBuilder(new FileReader(latestFile)).withCSVParser(parser)
+									.withSkipLines(skipHeaderCount)
+									.build();
+					}else{
+						csvReader = new CSVReaderBuilder(new FileReader(latestFile))
+								.withCSVParser(parser).build();
+					}
 
 			List<TemplateFields> templateFields = templateFieldsRepository
 					.findByTemplateid(dataTemplate.getTemplateId());
@@ -327,8 +339,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		}
 	}
 
-	
-	private Integer readETFFile(DataTemplate dataTemplate, 
+
+	private Integer readETFFile(DataTemplate dataTemplate,
 			Iterable<ETFClassification> etfClassifications, CSVReader csvReader, DataEvent persistedObj,
 			List<DataEventTask> dataEventTaskList, 
 			List<TemplateFields> templateFields) throws IOException {
@@ -395,6 +407,10 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			}
 
 			boolean isValidRecord = isValidRecord(templateFields, nextLine);
+
+			if(!isValidRecord){
+				continue;
+			}
 
 			String jsonMsg = getTheJSONString(dataTemplate.getTemplateId(), templateFields, nextLine);
 			
@@ -605,6 +621,10 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	public boolean isValidRecord(List<TemplateFields> templateFields, String[] nextLine) {
 		boolean isValidRecord = true;
 		TemplateFields templateField = null;
+		if(nextLine.length != templateFields.size() && templateFields.get(0).getFieldname().equals(nextLine[0])){
+			 isValidRecord=false;
+			 return isValidRecord;
+		}
 		for (int i = 0; i < templateFields.size(); i++) {
 			templateField = templateFields.get(0);
 			// below condition was added to handle RPrice files which is having different
@@ -614,7 +634,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			}
 			if ("N".equals(templateField.getAllownullvalues())) {
 				String data = nextLine[(templateField.getFieldseq() - 1)];
-				if (data == null || "null".equals(data) || data.trim().length() == 0) {
+				if (data == null || "null".equals(data) || data.trim().length() == 0 ) {
 					isValidRecord = false;
 					log.info("This record is invalid as it is missing value for mandatory field {}"
 							+ templateField.getFieldname());
