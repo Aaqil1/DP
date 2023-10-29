@@ -15,4 +15,7 @@ public class DataTemplateProperties {
 
 	@JsonProperty("skipHeaders")
 	private String skipHeaders;
+	
+	@JsonProperty("skipFooter")
+	private String skipFooter;
 }
