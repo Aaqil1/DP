@@ -51,4 +51,16 @@ public class RefDataScheduler {
 	
 		log.info(" The event created for ref data prices  load for {} ", date);
 	}
+	
+	@Scheduled(cron = "0 30 3 * * MON-FRI")
+	public void createEventForLtidUltidDataLoad() {
+		
+		log.info(" Trigger Ltid Ultid data load --");
+		
+		Date date  = businessDateRepository.findKnowdateByActiveNd(Constants.ACTIVE_FLAG);
+
+		this.dataEventService.createDataEvent("LTID_ULTID_DATA_LOAD", date.toLocalDate(), "EOD", null );
+	
+		log.info(" The event created for Ltid Ultid data load for {} ", date);
+	}
 }
