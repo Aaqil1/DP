@@ -51,4 +51,16 @@ public class RefDataScheduler {
 	
 		log.info(" The event created for ref data prices  load for {} ", date);
 	}
+	
+	@Scheduled(cron = "0 30 3 * * MON-FRI")
+	public void createEventForAccountTraderInfoLoad() {
+		
+		log.info(" Trigger Account Trader Info data load --");
+		
+		Date date  = businessDateRepository.findKnowdateByActiveNd(Constants.ACTIVE_FLAG);
+
+		this.dataEventService.createDataEvent("AccountTraderInfoLoad", date.toLocalDate(), "EOD", null );
+	
+		log.info(" The event created for account trader info data load for {} ", date);
+	}
 }
