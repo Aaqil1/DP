@@ -1,6 +1,7 @@
 package com.cantor.cfsecured.datahub.service;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
@@ -53,7 +54,7 @@ public class RestTemplateDetailsService {
 		this.apiClient = apiClient;
 	}
 
-	public Object resttemplateDetails(String path, String serviceConfig, HttpMethod httpMethod, String token)
+	public Object resttemplateDetails(String path, String serviceConfig, HttpMethod httpMethod, String token, Map<String,String> queryParamsMap)
 			throws RestClientException {
 		Object postBody = null;
 
@@ -72,10 +73,21 @@ public class RestTemplateDetailsService {
 
 		String[] authNames = new String[] {};
 
-		ParameterizedTypeReference<Object> returnType = new ParameterizedTypeReference<Object>() {
-		};
-		return apiClient.invokeAPI(path, serviceConfig, httpMethod, queryParams, postBody, headerParams, formParams,
-				accept, contentType, authNames, returnType);
+		if (queryParamsMap != null) {
+			ParameterizedTypeReference<String> returnType = new ParameterizedTypeReference<String>() {};
+			for (Map.Entry<String, String> entry : queryParamsMap.entrySet()) {
+				List<String> queryParamValue = new ArrayList<String>();
+				queryParamValue.add(entry.getValue());
+				String queryParamKey = entry.getKey();
+				queryParams.put(queryParamKey, queryParamValue);
+			}
+			return apiClient.invokeAPI(path, serviceConfig, httpMethod, queryParams, postBody, headerParams, formParams,
+					accept, contentType, authNames, returnType);
+		} else {
+			ParameterizedTypeReference<Object> returnType = new ParameterizedTypeReference<Object>() {};
+			return apiClient.invokeAPI(path, serviceConfig, httpMethod, queryParams, postBody, headerParams, formParams,
+					accept, contentType, authNames, returnType);
+		}
 	}
 
 	
@@ -88,6 +100,7 @@ public class RestTemplateDetailsService {
 		Map<String, String> map = null;
 		HttpMethod httpMethod = HttpMethod.GET;
 		
+		Map<String,String> queryParamsMap = null;
 
 		if ((params == null || params.trim().length() == 0) ) {
 			// no params specified
@@ -102,7 +115,12 @@ public class RestTemplateDetailsService {
 				try {
 					
 					map = new ObjectMapper().readValue(params, LinkedHashMap.class);
-					extractedparam = dbParamExtraction(map, businessDate);
+					if (map.get("queryParams")!=null && "true".equals(map.get("queryParams"))) {
+						map.remove("queryParams");
+						queryParamsMap = mapQueryParameters(map, businessDate);
+					} else {
+						extractedparam = dbParamExtraction(map, businessDate);
+					}
 				} catch (IOException e) {
 					// TODO Auto-generated catch block
 					e.printStackTrace();
@@ -125,7 +143,19 @@ public class RestTemplateDetailsService {
 		String path = sourcepathInfo.get("sourcePath") + "/" + extractedparam;
 		String serviceConfig = sourcepathInfo.get("serviceConfig");
 
-		return resttemplateDetails(path, serviceConfig, httpMethod, token);
+		return resttemplateDetails(path, serviceConfig, httpMethod, token, queryParamsMap);
+	}
+
+	public Map<String, String> mapQueryParameters(Map<String, String> map, String businessDate) {
+		for (Map.Entry<String, String> entry : map.entrySet()) {
+			switch (entry.getValue()) {
+			case "businessDate":
+				map.put(entry.getKey(), businessDate.replaceAll("-", ""));
+				break;
+			default:
+			}
+		}
+		return map;
 	}
 	
 	@SuppressWarnings("unchecked")
@@ -160,8 +190,9 @@ public class RestTemplateDetailsService {
 
 		String path = sourcepathInfo.get("sourcePath") + extractedparam;
 		String serviceConfig = sourcepathInfo.get("serviceConfig");
-
-		return resttemplateDetails(path, serviceConfig, HttpMethod.POST, token);
+		
+		Map<String,String> queryParamsMap = null;
+		return resttemplateDetails(path, serviceConfig, HttpMethod.POST, token, queryParamsMap);
 	}
 	
 	private String dbParamExtraction(Map<String, Object> map) {
@@ -181,7 +212,7 @@ public class RestTemplateDetailsService {
 
 		Iterator<Map.Entry<String, String>> itr = map.entrySet().iterator();
 		List<String> valueList = new LinkedList<>();
-
+		
 		while (itr.hasNext()) {
 			Map.Entry<String, String> entry = itr.next();
 			valueList.add(entry.getValue());
