@@ -66,4 +66,7 @@ public final class Constants {
 	
 	public static final String TICKET_FEE_CALCULATOR = "TICKET_FEE_CALCULATOR";
 	public static final String TICKET_FEE_EOD = "TICKET_FEE_EOD";
+	
+	public static final String IS_QUERY_PARAM = "true";
+	public static final String REPORT_DATE_PARAM = "businessDate";
 }

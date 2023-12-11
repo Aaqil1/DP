@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.cantor.cfsecured.datahub.constants.Constants;
 import com.cantor.cfsecured.datahub.service.DataEventService;
 import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -45,6 +46,20 @@ public class RestAPIController {
 		log.info("taxlots - benchmarkrate-load for {}", businessDate);
 		this.dataEventService.createDataEvent("LoadBenchMarkDetails", businessDate.toLocalDate(), "EOD", null);
 		return "SUCCESS";
+	}
+
+	@RequestMapping(value = "/trigger/occpositions", method = RequestMethod.GET)
+	public String occPositionsProcessing(@RequestParam("BusinessDate") Date businessDate) {
+		log.info("Occ Positions Load for {}", businessDate);
+		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
+		paramMap.put("queryParams", Constants.IS_QUERY_PARAM);
+		paramMap.put("reportDate", Constants.REPORT_DATE_PARAM);
+		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+		if (params != null) {
+			this.dataEventService.createDataEvent("RestOccPositions", businessDate.toLocalDate(), "EOD", params);
+			return "SUCCESS";
+		}
+		return "FAILED";
 	}
 
 	@RequestMapping(value = "/trigger/bval-prices", method = { RequestMethod.POST, RequestMethod.GET })
