@@ -2,7 +2,6 @@ package com.cantor.cfsecured.datahub.service;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.FilenameFilter;
@@ -21,9 +20,10 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
+import com.cantor.cfsecured.datahub.model.*;
+import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
 import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -159,10 +159,24 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		boolean errorReadingFile = false;
 		boolean publishingSuccessful = false;
 		
+
 		try {
-			csvReader = new CSVReaderBuilder(new FileReader(latestFile))
-					// .withSkipLines(1)
-					.withCSVParser(parser).build();
+			
+			DataTemplateProperties templateProperties = null;
+			
+			if(StringUtils.hasText(dataTemplate.getProperties())) {
+				templateProperties = ObjectMapperUtil.readValues(dataTemplate.getProperties(),
+					DataTemplateProperties.class);
+			}
+			
+			CSVReaderBuilder builder = new CSVReaderBuilder(new FileReader(latestFile))
+					.withCSVParser(parser);
+			
+			if(templateProperties != null && StringUtils.hasText(templateProperties.getSkipHeaders())) {
+				Integer skipHeaderCount = Integer.parseInt(templateProperties.getSkipHeaders());
+				builder.withSkipLines(skipHeaderCount);
+			}		
+			csvReader = builder.build();		
 
 			List<TemplateFields> templateFields = templateFieldsRepository
 					.findByTemplateid(dataTemplate.getTemplateId());
@@ -216,7 +230,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 					counter = readETFFile(dataTemplate, etfClassifications, csvReader, persistedObj,
 						dataEventTaskList,  templateFields);  ///end while
 				}else {
-					counter = readNonETFFile( dataTemplate, csvReader, persistedObj,
+					counter = readNonETFFile( templateProperties, csvReader, persistedObj,
 							 dataEventTaskList,  templateFields);
 				}
 				log.info(" {} Number of records are read in the {} file , ",(counter-1), latestFile.getName());
@@ -264,6 +278,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				fileReadingSuccessful = true;
 
 			} else {
+				
 				log.info("Either Invalid file format or invalid File Extention");
 				dataEvent.setStatusDescription("File reading is Failed for fileName " + latestFile.getName()
 						+ " and TemplatedId " + dataTemplate.getTemplateId());
@@ -282,6 +297,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 					String.valueOf(dataEvent.getBusinessDate()), dataEvent.getEventId());			
 
 		} catch (Exception e) {
+			e.printStackTrace();
 			dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
 			String description = e.getMessage();
 			if(description != null && description.length() > 150) {
@@ -327,8 +343,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		}
 	}
 
-	
-	private Integer readETFFile(DataTemplate dataTemplate, 
+
+	private Integer readETFFile(DataTemplate dataTemplate,
 			Iterable<ETFClassification> etfClassifications, CSVReader csvReader, DataEvent persistedObj,
 			List<DataEventTask> dataEventTaskList, 
 			List<TemplateFields> templateFields) throws IOException {
@@ -377,7 +393,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		return counter;
 	}
 
-	private Integer readNonETFFile(DataTemplate dataTemplate,
+	private Integer readNonETFFile(DataTemplateProperties templateProperties,
 			 CSVReader csvReader, DataEvent persistedObj,
 			List<DataEventTask> dataEventTaskList, 
 			List<TemplateFields> templateFields) throws IOException {
@@ -386,17 +402,42 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		Integer counter = 0;
 		String status = null;
 		String statusDescription = null;
+		List<String[]> contents = csvReader.readAll();
+		List<String[]> readElements = new ArrayList<>(contents);
 		
-		while ((nextLine = csvReader.readNext()) != null) {
+		boolean headersSkip = templateProperties != null && StringUtils.hasText(templateProperties.getSkipHeaders());
+		boolean footersSkip = templateProperties != null && StringUtils.hasText(templateProperties.getSkipFooter());
+		
+		if (footersSkip) {
+			
+			Integer footer = Integer.parseInt(templateProperties.getSkipFooter())  ;
+			
+			if (contents.size() > footer) {
+				
+				int total = contents.size() - footer;
+				
+				readElements.clear();
+				readElements.addAll(contents.subList(0, total));
+			}
+		}
+		
+		Iterator<String[]> elementIterator = readElements.iterator();
+		
+		while (elementIterator.hasNext() && 
+				(nextLine = elementIterator.next()) != null) {
 			// nextLine[] is an array of values from the line
 			counter++;
-			if (counter == 1) {
+			if (counter == 1 && !headersSkip) {
 				continue;
 			}
 
 			boolean isValidRecord = isValidRecord(templateFields, nextLine);
 
-			String jsonMsg = getTheJSONString(dataTemplate.getTemplateId(), templateFields, nextLine);
+			if(!isValidRecord){
+				continue;
+			}
+
+			String jsonMsg = getTheJSONString(persistedObj, templateFields, nextLine);
 			
 			if (isValidRecord) {
 				// code to populated the record with status=Processed
@@ -487,13 +528,14 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		}
 	}
 
-	private String getTheJSONString(Integer templateId, List<TemplateFields> templateFieldFields, String[] nextLine) {
+	private String getTheJSONString(DataEvent event, List<TemplateFields> templateFieldFields, String[] nextLine) {
 	
 		JSONObject obj = new JSONObject();
 		try {
 			// By default add the templateId, eventId and taskId in JSON to every message to
 			// be used at consumer part.
-			obj.put(DataPublisherConstants.JSON_TEMPLATE_ID, String.valueOf(templateId));
+			obj.put(DataPublisherConstants.JSON_TEMPLATE_ID, String.valueOf(event.getTemplateId()));
+			obj.put(DataPublisherConstants.JSON_BUSINESS_DATE, event.getBusinessDate());
 			int counter = 0;
 			for (String dataString : nextLine) {
 				// below condition was added to handle RPrice files which is having different
@@ -553,7 +595,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	}
 
 	@Override
-	public boolean isValidFileFormat(String[] headers, List<TemplateFields> templateFields) {		
+	public boolean isValidFileFormat(String[] headers, List<TemplateFields> templateFields) {	
+		
 		if (headers != null && headers.length == templateFields.size()) {
 			return true;
 		}
@@ -605,6 +648,10 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	public boolean isValidRecord(List<TemplateFields> templateFields, String[] nextLine) {
 		boolean isValidRecord = true;
 		TemplateFields templateField = null;
+		if (nextLine.length != templateFields.size()) {
+			isValidRecord = false;
+			return isValidRecord;
+		}
 		for (int i = 0; i < templateFields.size(); i++) {
 			templateField = templateFields.get(0);
 			// below condition was added to handle RPrice files which is having different
@@ -614,7 +661,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			}
 			if ("N".equals(templateField.getAllownullvalues())) {
 				String data = nextLine[(templateField.getFieldseq() - 1)];
-				if (data == null || "null".equals(data) || data.trim().length() == 0) {
+				if (data == null || "null".equals(data) || data.trim().length() == 0 ) {
 					isValidRecord = false;
 					log.info("This record is invalid as it is missing value for mandatory field {}"
 							+ templateField.getFieldname());
