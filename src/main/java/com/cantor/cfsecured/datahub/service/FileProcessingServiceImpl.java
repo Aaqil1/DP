@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 import java.util.stream.StreamSupport;
 
 import com.cantor.cfsecured.datahub.model.*;
+import com.cantor.cfsecured.datahub.utils.DateUtils;
 import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
 import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONException;
@@ -136,19 +137,10 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		CSVReader csvReader = null;
 		long startTime = System.currentTimeMillis();
 		long endTime = 0;
-		DataEvent dataEvent = new DataEvent();
-		dataEvent.setTemplateId(dataTemplate.getTemplateId());
-		dataEvent.setFileName(latestFile.getName());
-		dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PROCESSING);
-		dataEvent.setStatusDescription("File reading is in progress for fileName " + latestFile.getName()
-				+ " and TemplatedId " + dataTemplate.getTemplateId());
-		//dataEvent.setBusinessDate(new java.sql.Date(System.currentTimeMillis()));
-		dataEvent.setCreationTime(new Date(System.currentTimeMillis()));
-		dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
-		dataEvent.setLastModifiedBy("SYSTEM");
 		
-		setBusinessDateAndEventType(dataEvent, latestFile.getName(), dataTemplate.getSourceName(), dataTemplate.getFrequencyOverride());
+		String[] dateTimeArr = getBusinessDateFromFileName(latestFile.getName(),dataTemplate.getSourceName());
 		
+		DataEvent dataEvent = createDataEvent(latestFile, dataTemplate, dateTimeArr);
 		DataEvent persistedObj = save(dataEvent);
 		
 		List<DataEventTask> dataEventTaskList = new ArrayList<DataEventTask>();
@@ -215,7 +207,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				isValidFile = true;
 			}
 
-			String[] nextLine = null;
 			Integer counter = 0;
 			if (isValidFile && isValidFileExt) {
 				
@@ -226,12 +217,18 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 					counter++;
 				}*/
 				
+				String fileSeq = Constants.INITIAL_FILE;
+				
+				if (dateTimeArr.length >1) {
+					fileSeq = dateTimeArr[1];
+				}
+				
 				if(isEtfFile) {
 					counter = readETFFile(dataTemplate, etfClassifications, csvReader, persistedObj,
-						dataEventTaskList,  templateFields);  ///end while
+						dataEventTaskList,  templateFields,fileSeq);  ///end while
 				}else {
 					counter = readNonETFFile( templateProperties, csvReader, persistedObj,
-							 dataEventTaskList,  templateFields);
+							 dataEventTaskList,  templateFields, fileSeq);
 				}
 				log.info(" {} Number of records are read in the {} file , ",(counter-1), latestFile.getName());
 				Iterable<DataEventTask> dataEventTaskListInserted =  dataEventTaskRepository.saveAll(dataEventTaskList);
@@ -254,7 +251,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 												String.valueOf(dataEvent.getBusinessDate()), dataEvent.getEventId(),
 												recordCount);
 
-									String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
+								String updatedJson = getUpdatedJson(dataEventTask, dataEventTask.getJsonMsg());
 								kafkaPublisherService.sendMsgToKafka(producer,dataTemplate.getDistributionInfo(), updatedJson);
 								publishedTaskId = dataEventTask.getTaskId();
 							});
@@ -343,11 +340,27 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		}
 	}
 
+	private DataEvent createDataEvent(File latestFile, DataTemplate dataTemplate, String[] dateTimeArr) {
+		DataEvent dataEvent = new DataEvent();
+		dataEvent.setTemplateId(dataTemplate.getTemplateId());
+		dataEvent.setFileName(latestFile.getName());
+		dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PROCESSING);
+		dataEvent.setStatusDescription("File reading is in progress for fileName " + latestFile.getName()
+				+ " and TemplatedId " + dataTemplate.getTemplateId());
+		//dataEvent.setBusinessDate(new java.sql.Date(System.currentTimeMillis()));
+		dataEvent.setCreationTime(new Date(System.currentTimeMillis()));
+		dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
+		dataEvent.setLastModifiedBy("SYSTEM");
+		setBusinessDateAndEventType(dataEvent, dateTimeArr, dataTemplate.getFrequencyOverride());
+		
+		return  dataEvent;
+	}
+
 
 	private Integer readETFFile(DataTemplate dataTemplate,
 			Iterable<ETFClassification> etfClassifications, CSVReader csvReader, DataEvent persistedObj,
 			List<DataEventTask> dataEventTaskList, 
-			List<TemplateFields> templateFields) throws IOException {
+			List<TemplateFields> templateFields, String fileSeq) throws IOException {
 		String[] nextLine;
 		Integer counter = 0;
 		String status = null;
@@ -365,7 +378,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			String jsonMsg;
 			
 			if (isValidRecord) {
-				jsonMsg = getTheJSONStringETF(dataTemplate.getTemplateId(), templateFields, nextLine);
+				jsonMsg = getTheJSONStringETF(persistedObj, templateFields, nextLine,fileSeq ,counter);
+			
 					
 			} else {
 				continue;
@@ -396,7 +410,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	private Integer readNonETFFile(DataTemplateProperties templateProperties,
 			 CSVReader csvReader, DataEvent persistedObj,
 			List<DataEventTask> dataEventTaskList, 
-			List<TemplateFields> templateFields) throws IOException {
+			List<TemplateFields> templateFields,
+			String fileSeq) throws IOException {
 		
 		String[] nextLine;
 		Integer counter = 0;
@@ -437,7 +452,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				continue;
 			}
 
-			String jsonMsg = getTheJSONString(persistedObj, templateFields, nextLine);
+			String jsonMsg = getTheJSONString(persistedObj, templateFields, nextLine, fileSeq, counter);
 			
 			if (isValidRecord) {
 				// code to populated the record with status=Processed
@@ -461,81 +476,21 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		return counter;
 	}
 
-	private String getEventType(File latestFile) {
-		String[] filenameSplits = latestFile.getName().split("_");
-		String lastElementFromArray = filenameSplits[filenameSplits.length - 1].replace(".txt", "");
 
-		if (lastElementFromArray.length() == 6)
-			return DataPublisherConstants.EVENT_TYPE_INTRA;
-		else
-			return DataPublisherConstants.EVENT_TYPE_EOD;
-	}
-
-	@SuppressWarnings("deprecation")
-	private java.sql.Date getBuisnessDate(File latestFile, String eventType) {
-		String[] filenameSplits = latestFile.getName().split("_");
-
-		String lastElementFromArray = filenameSplits[filenameSplits.length - 1].replace(".txt", "");
-		String dateStrng = null;
-		java.sql.Date buisnessDt = null;
-		if (eventType.equals(DataPublisherConstants.EVENT_TYPE_INTRA)) {
-			dateStrng = filenameSplits[filenameSplits.length - 2];
-
-			Calendar cal = Calendar.getInstance();
-			cal.set(Integer.parseInt(dateStrng.substring(0, 4)), Integer.parseInt(dateStrng.substring(4, 6)) - 1,
-					Integer.parseInt(dateStrng.substring(6)));
-			buisnessDt = new java.sql.Date(cal.getTimeInMillis());
-
-		} else {
-			dateStrng = lastElementFromArray;
-
-			Calendar cal = Calendar.getInstance();
-			cal.set(Integer.parseInt(dateStrng.substring(0, 4)), Integer.parseInt(dateStrng.substring(4, 6)) - 1,
-					Integer.parseInt(dateStrng.substring(6)));
-			buisnessDt = new java.sql.Date(cal.getTimeInMillis());
-
-		}
-		return buisnessDt;
-	}
-
-	@Override
-	public void copyFile(File sourceFile) {
-		String destDir = "C:\\Users\\AG100152\\FileCopyTesting";
-		InputStream is = null;
-		OutputStream os = null;
-		try {
-			is = new FileInputStream(sourceFile);
-			File outFile = new File(destDir + File.separatorChar + sourceFile.getName());
-			log.info("output file name {}", outFile);
-			os = new FileOutputStream(outFile);
-
-			byte[] buffer = new byte[1024 * 4];
-			int length;
-			while ((length = is.read(buffer)) > 0) {
-				os.write(buffer, 0, length);
-			}
-
-		} catch (IOException e) {
-			e.printStackTrace();
-		} finally {
-			try {
-				is.close();
-				os.close();
-			} catch (IOException e) {
-				e.printStackTrace();
-			}
-
-		}
-	}
-
-	private String getTheJSONString(DataEvent event, List<TemplateFields> templateFieldFields, String[] nextLine) {
+	private String getTheJSONString(DataEvent event, List<TemplateFields> templateFieldFields, String[] nextLine,
+			String fileSeq, int rowCount) {
 	
 		JSONObject obj = new JSONObject();
 		try {
 			// By default add the templateId, eventId and taskId in JSON to every message to
 			// be used at consumer part.
+			
+			String seq = fileSeq + DateUtils.getSqlDateInLong(event.getBusinessDate()) + rowCount;
+			obj.put(DataPublisherConstants.JSON_FILE_SEQ, seq);
 			obj.put(DataPublisherConstants.JSON_TEMPLATE_ID, String.valueOf(event.getTemplateId()));
 			obj.put(DataPublisherConstants.JSON_BUSINESS_DATE, event.getBusinessDate());
+			
+			
 			int counter = 0;
 			for (String dataString : nextLine) {
 				// below condition was added to handle RPrice files which is having different
@@ -737,10 +692,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		return obj.toString();
 	}
 	
-	private void setBusinessDateAndEventType(DataEvent dataEvent, String fileName, String fileNamePrefix, String frequencyOverride) {
-		
-		String[] dateTimeArr = getBusinessDateFromFileName(fileName,fileNamePrefix);
-		
+	private void setBusinessDateAndEventType(DataEvent dataEvent, String[] dateTimeArr, String frequencyOverride) {
+	
 		dataEvent.setBusinessDate(getBusinessDate(dateTimeArr[0]));
 		if (StringUtils.hasText(frequencyOverride)) {
 			// need to override the freq irrespective of the filename
@@ -816,14 +769,17 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		return validEtfLine;
 	}
 
-	private String getTheJSONStringETF(Integer templateId, List<TemplateFields> templateFieldFields,
-			String[] nextLine) {
+	private String getTheJSONStringETF(DataEvent event, List<TemplateFields> templateFieldFields,
+			String[] nextLine,
+			String fileSeq, int rowCount) {
 
 		JSONObject obj = new JSONObject();
 		try {
 			// By default add the templateId, eventId and taskId in JSON to every message to
 			// be used at consumer part.
-			obj.put(DataPublisherConstants.JSON_TEMPLATE_ID, String.valueOf(templateId));
+			String seq = fileSeq + DateUtils.getSqlDateInLong(event.getBusinessDate()) + rowCount;
+			obj.put(DataPublisherConstants.JSON_FILE_SEQ, seq);
+			obj.put(DataPublisherConstants.JSON_TEMPLATE_ID, String.valueOf(event.getTemplateId()));
 			int counter = 0;
 			for (String dataString : nextLine) {
 				// below condition was added to handle RPrice files which is having different

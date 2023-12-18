@@ -69,4 +69,6 @@ public final class Constants {
 	
 	public static final String IS_QUERY_PARAM = "true";
 	public static final String REPORT_DATE_PARAM = "businessDate";
+	
+	public static final String INITIAL_FILE = "IN";
 }

@@ -14,6 +14,8 @@ import java.util.stream.IntStream;
 public class DateUtils {
 	
 	public static final String YYYY_MM_DD = "yyyyMMdd";
+	
+	public static final String HYPHEN = "-";
 
 	private DateUtils() {
 
@@ -89,6 +91,35 @@ public class DateUtils {
 		}
 
 		return isWeek;
+	}
+
+	public static Long getSqlDateInLong(Date strDate) {
+		Long longDate = Long.MIN_VALUE;
+		if (strDate != null) {
+			try {
+				Date date = getSqlDate(strDate);
+				longDate = Long.valueOf(getLongFormattedDate(date.toString()));
+
+			} catch (Exception ex) {
+				ex.printStackTrace();
+			}
+		}
+
+		return longDate;
+	}
+
+	public static java.sql.Date getSqlDate(Date date) {
+
+		return new java.sql.Date(date.getTime());
+	}
+
+	public static String getLongFormattedDate(String date) {
+
+		if (date != null && date.contains(HYPHEN)) {
+			date = date.replaceAll(HYPHEN, "");
+		}
+
+		return date;
 	}
 
 }

@@ -27,8 +27,6 @@ public interface FileProcessingService {
 	
 	boolean isValidRecord(List<TemplateFields> templateFields, String[] nextLine);
 	
-	void copyFile(File sourceFile);
-	
 	void moveFile(File latestFile, Path destinationDir);
 	
 	void deleteFile(File latestFile);
