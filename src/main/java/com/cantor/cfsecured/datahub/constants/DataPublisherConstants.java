@@ -17,4 +17,5 @@ public interface DataPublisherConstants {
 	int RISK_PRICE_TIME_PART_LENGTH = 12;
 	String EXCLUDE_HEADER_FILE_C01_ETF = "C01_ETF_components2";
 	String JSON_BUSINESS_DATE = "businessDate";
+	String JSON_FILE_SEQ = "seqNbr";
 }
