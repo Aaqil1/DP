@@ -38,7 +38,8 @@ public class DataEventController {
 	@RequestMapping(value = "/trigger/abf-calculator", method = RequestMethod.GET)
 	public String triggerDailyJob(@RequestParam("BusinessDate") Date businessDate,
 			@RequestParam(required = false) String accountNumber,
-			@RequestParam(required = false) boolean isMTd) {
+			@RequestParam(required = false) boolean isMTd,
+			@RequestParam(required = false, defaultValue = "true") boolean collateralReset) {
 		
 		log.info("ABF - triggering abf-calculator job for {} with MTD flag as  {}", businessDate, isMTd );
 		
@@ -48,6 +49,7 @@ public class DataEventController {
 		
 		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
 		paramMap.put("accountNumber", accountNumber);
+		paramMap.put("collateralReset", collateralReset);
 		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
 		
 		if (isMTd) {
