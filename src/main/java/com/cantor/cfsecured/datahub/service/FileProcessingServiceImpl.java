@@ -217,12 +217,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 					counter++;
 				}*/
 				
-				String fileSeq = Constants.INITIAL_FILE;
-				
-				if (dateTimeArr.length >1) {
-					fileSeq = dateTimeArr[1];
-				}
-				
+				String fileSeq = DateUtils.getSqlDateToString(dataEvent.getBusinessDate(), DateUtils.MM_DD);
+
 				if(isEtfFile) {
 					counter = readETFFile(dataTemplate, etfClassifications, csvReader, persistedObj,
 						dataEventTaskList,  templateFields,fileSeq);  ///end while
@@ -485,8 +481,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			// By default add the templateId, eventId and taskId in JSON to every message to
 			// be used at consumer part.
 			
-			String seq = fileSeq + DateUtils.getSqlDateInLong(event.getBusinessDate()) + rowCount;
-			obj.put(DataPublisherConstants.JSON_FILE_SEQ, seq);
+			obj.put(DataPublisherConstants.JSON_FILE_SEQ, fileSeq + rowCount);
 			obj.put(DataPublisherConstants.JSON_TEMPLATE_ID, String.valueOf(event.getTemplateId()));
 			obj.put(DataPublisherConstants.JSON_BUSINESS_DATE, event.getBusinessDate());
 			
@@ -777,8 +772,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		try {
 			// By default add the templateId, eventId and taskId in JSON to every message to
 			// be used at consumer part.
-			String seq = fileSeq + DateUtils.getSqlDateInLong(event.getBusinessDate()) + rowCount;
-			obj.put(DataPublisherConstants.JSON_FILE_SEQ, seq);
+			obj.put(DataPublisherConstants.JSON_FILE_SEQ, fileSeq + rowCount);
 			obj.put(DataPublisherConstants.JSON_TEMPLATE_ID, String.valueOf(event.getTemplateId()));
 			int counter = 0;
 			for (String dataString : nextLine) {

@@ -11,11 +11,15 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import org.apache.commons.lang3.StringUtils;
+
 public class DateUtils {
 	
 	public static final String YYYY_MM_DD = "yyyyMMdd";
 	
 	public static final String HYPHEN = "-";
+	
+	public static final String MM_DD = "MMdd";
 
 	private DateUtils() {
 
@@ -46,9 +50,9 @@ public class DateUtils {
 		return date;
 	}
 	
-	public static String getFormattedDateString (Date dateString, String fromFormat) {
+	public static String getFormattedDateString (Date dateString, String toFormat) {
 		
-		DateFormat dateFormat = new SimpleDateFormat(fromFormat); 
+		DateFormat dateFormat = new SimpleDateFormat(toFormat); 
 		String date  =  null ;
 		
 		try {
@@ -120,6 +124,23 @@ public class DateUtils {
 		}
 
 		return date;
+	}
+	
+
+	public static String getSqlDateToString(java.sql.Date date, String toFormat) {
+
+		DateFormat dateFormat = new SimpleDateFormat(toFormat);
+		String dateString = null;
+
+		try {
+			dateString = dateFormat.format(date);
+
+		} catch (Exception e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+
+		return dateString;
 	}
 
 }
