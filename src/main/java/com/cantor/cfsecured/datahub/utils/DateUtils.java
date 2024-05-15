@@ -5,6 +5,8 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
@@ -125,7 +127,19 @@ public class DateUtils {
 
 		return date;
 	}
-	
+
+	private static DateTimeFormatter getDateTimeFormatter(String pattern) {
+		return new DateTimeFormatterBuilder().parseCaseInsensitive()
+				.append(DateTimeFormatter.ofPattern(pattern)).toFormatter();
+	}
+	public static String getStringDateFromLocalDate(LocalDate fromFormat, String toFormat) {
+		String toFormatDate = null;
+		if (fromFormat != null) {
+			DateTimeFormatter toDateFormatter = getDateTimeFormatter(toFormat);
+			toFormatDate = toDateFormatter.format(fromFormat);
+		}
+		return toFormatDate;
+	}
 
 	public static String getSqlDateToString(java.sql.Date date, String toFormat) {
 

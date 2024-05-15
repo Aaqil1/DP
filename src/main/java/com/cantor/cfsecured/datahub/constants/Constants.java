@@ -71,4 +71,6 @@ public final class Constants {
 	public static final String REPORT_DATE_PARAM = "businessDate";
 	
 	public static final String INITIAL_FILE = "00";
+
+	public static String SWAP_ALLOCATION = "SwapAllocation";
 }
