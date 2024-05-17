@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -16,7 +17,6 @@ import java.util.Map;
 @Component
 public class SwapAllocationScheduler {
 
-
     private DataEventService dataEventService;
 
     @Autowired
@@ -24,18 +24,18 @@ public class SwapAllocationScheduler {
         this.dataEventService = dataEventService;
     }
 
-    @Scheduled(cron = "0 0 20 * * MON-FRI")
+    @Scheduled(cron = "${swap.allocation.schedule:-}")
     public void createEventForSwapAllocationInfoLoad() {
 
         log.info(" Trigger SwapAllocation Info data load --");
 
-        LocalDate date=LocalDate.now();
+        LocalDate date = LocalDate.now();
 
         Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
-        paramMap.put(Constants.REPORT_DATE_PARAM,DateUtils.getStringDateFromLocalDate(date,DateUtils.YYYY_MM_DD));
+        paramMap.put(Constants.REPORT_DATE_PARAM, DateUtils.getStringDateFromLocalDate(date, DateUtils.YYYY_MM_DD));
         String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
 
-        this.dataEventService.createDataEvent(Constants.SWAP_ALLOCATION, date, Constants.EOD, params );
+        this.dataEventService.createDataEvent(Constants.SWAP_ALLOCATION, date, Constants.EOD, params);
 
         log.info(" The event created for SwapAllocation info data load for {} ", date);
     }
