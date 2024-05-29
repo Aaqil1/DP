@@ -6,6 +6,7 @@ import com.cantor.cfsecured.datahub.utils.DateUtils;
 import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -19,12 +20,15 @@ public class SwapAllocationScheduler {
 
     private DataEventService dataEventService;
 
+    @Value("${swap.allocation.flag:false}")
+    private boolean schedulerFlag;
+
     @Autowired
     public SwapAllocationScheduler(DataEventService dataEventService) {
         this.dataEventService = dataEventService;
     }
 
-    @Scheduled(cron = "${swap.allocation.schedule:-}")
+    @Scheduled(cron = "${swap.allocation.schedule}")
     public void createEventForSwapAllocationInfoLoad() {
 
         log.info(" Trigger SwapAllocation Info data load --");
@@ -35,8 +39,11 @@ public class SwapAllocationScheduler {
         paramMap.put(Constants.REPORT_DATE_PARAM, DateUtils.getStringDateFromLocalDate(date, DateUtils.YYYY_MM_DD));
         String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
 
-        this.dataEventService.createDataEvent(Constants.SWAP_ALLOCATION, date, Constants.EOD, params);
-
-        log.info(" The event created for SwapAllocation info data load for {} ", date);
+        if (schedulerFlag) {
+            this.dataEventService.createDataEvent(Constants.SWAP_ALLOCATION, date, Constants.EOD, params);
+            log.info(" The event created for SwapAllocation info data load for {} ", date);
+        } else {
+            log.info(" The event NOT created for SwapAllocation, schedulerFlag is False {} ", date);
+        }
     }
 }
