@@ -74,8 +74,26 @@ public final class Constants {
 	
 	public static final String IS_QUERY_PARAM = "true";
 	public static final String REPORT_DATE_PARAM = "businessDate";
-	
+	public static final String API_TOKEN_PARAM = "API_TOKEN";
+	public static final String SOURCE_SYSTEM_PARAM = "SOURCE_SYSTEM";
+	public static final String SOURCE_SYSTEM_PARAM_VALUE_FX_RATES = "CSLPrime";
+	public static final String FX_RATES = "FxRates";
+	public static final String GZIP_ACCEPT_ENCODING="gzip";
+
 	public static final String INITIAL_FILE = "00";
 
 	public static String SWAP_ALLOCATION = "SwapAllocation";
+
+	public static final String FX_UPDATE_DT = "updateDt";
+	public static final String FX_RATE = "fxRate";
+	public static final String FX_ISACTIVE = "isActive";
+	public static final String FX_VENDOR_TICKER = "vendorTicker";
+	public static final String FX_BASE_CCY = "baseCcy";
+	public static final String FX_QUOTE_CCY = "quoteCcy";
+	public static final String FX_VENDOR = "vendor";
+	public static final String FX_PERIOD_TYPE = "periodType";
+	public static final String FX_TRADE_ZONE_TYPE = "tradeZoneType";
+	public static final String RATE = "rate";
+	public static final String FX_RATE_DATE = "rateDate";
+	public static final String FX_IS_INVERSE_QUOTED = "isInverseQuoted";
 }

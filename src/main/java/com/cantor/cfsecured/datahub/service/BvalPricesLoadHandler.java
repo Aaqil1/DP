@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import com.cantor.cfsecured.datahub.model.DataEvent;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -31,9 +32,9 @@ public class BvalPricesLoadHandler implements RestApiResults {
 	@SuppressWarnings({ "unchecked", "unlikely-arg-type" })
 	@Override
 	public List<Object> getRestApiResults(Integer templateId, Object apiResults, String businessDate,
-			Integer dataEventId) {
+										  DataEvent dataEvent) {
 		
-		log.info(" Start to create tasks for Bval Prices event {}", dataEventId);
+		log.info(" Start to create tasks for Bval Prices event {}", dataEvent.getEventId());
 		List<Object> resultSet = Collections.emptyList();
 		ObjectMapper oMapper = new ObjectMapper();
 		if (apiResults != null) {
@@ -108,7 +109,7 @@ public class BvalPricesLoadHandler implements RestApiResults {
 				for (int i = 0; i < bvalPriceSourceList.size(); i++) {
 					JSONObject jsonObj = new JSONObject(bvalPriceSourceList.get(i));
 					jsonObj.put(DataPublisherConstants.JSON_EVENT_ID,
-							String.valueOf(dataEventId != null ? dataEventId : null));
+							String.valueOf(dataEvent.getEventId() != null ? dataEvent.getEventId() : null));
 					jsonObj.put(DataPublisherConstants.JSON_TEMPLATE_ID,
 							String.valueOf(templateId != null ? templateId : null));
 

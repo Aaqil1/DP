@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.cantor.cfsecured.datahub.model.DataEvent;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -29,13 +30,13 @@ public class SpacDataHandler implements RestApiResults {
 
 	@Override
 	public List<Object> getRestApiResults(Integer templateId, Object apiResults, String businessDate,
-			Integer dataEventId) {
+										  DataEvent dataEvent) {
 
-		log.info(" Start to create tasks for Spac Data event {}", dataEventId);
+		log.info(" Start to create tasks for Spac Data event {}", dataEvent.getEventId());
 
 		List<Object> objArray = (List<Object>) apiResults;
 
-		return objArray.stream().map(share -> getSpacData(share, dataEventId, templateId)).collect(Collectors.toList());
+		return objArray.stream().map(share -> getSpacData(share, dataEvent.getEventId(), templateId)).collect(Collectors.toList());
 
 	}
 

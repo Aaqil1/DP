@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import com.cantor.cfsecured.datahub.model.DataEvent;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
@@ -22,7 +23,7 @@ public class BenchMarkRateLoadHandler implements RestApiResults {
 	@SuppressWarnings("unchecked")
 	@Override
 	public List<Object> getRestApiResults(Integer templateId, Object apiResults, String businessDate,
-			Integer dataEventId) {
+										  DataEvent dataEvent) {
 		List<Object> resultSet = Collections.emptyList();
 
 		ObjectMapper oMapper = new ObjectMapper();
@@ -79,7 +80,7 @@ public class BenchMarkRateLoadHandler implements RestApiResults {
 
 					JSONObject jsonObj = new JSONObject(benchmarkList.get(i));
 					jsonObj.put(DataPublisherConstants.JSON_EVENT_ID,
-							String.valueOf(dataEventId != null ? dataEventId : null));
+							String.valueOf(dataEvent.getEventId() != null ? dataEvent.getEventId() : null));
 					jsonObj.put(DataPublisherConstants.JSON_TEMPLATE_ID,
 							String.valueOf(templateId != null ? templateId : null));
 
