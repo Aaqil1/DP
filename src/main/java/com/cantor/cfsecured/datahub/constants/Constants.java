@@ -33,6 +33,11 @@ public final class Constants {
 	public static final String YTD_REPROCESS_BY_PRIORITY = "YTD_JOB_ReProc_Tran_Prio";
 	
 	public static final String YTD_REPROCESS_HFT_BY_PRIORITY = "YTD_JOB_ReProc_Hft_Tran_Prio";
+
+	public static final String YTD_REPROCESS_PP = "YTD_JOB_ReProcess_PP";
+	public static final String YTD_REPROCESS_BY_PRIORITY_PP = "YTD_JOB_ReProc_Tran_Prio_PP";
+
+	public static final String YTD_REPROCESS_HFT_BY_PRIORITY_PP = "YTD_JOB_ReProc_Hft_Tran_Prio_PP";
 	
 	public static final String EOD = "EOD";
 	
