@@ -16,6 +16,7 @@ import javax.sql.DataSource;
 import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
@@ -38,22 +39,48 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class DataBaseReader extends IDataReader {
 
-	@Autowired
+	
 	private CSLDataSourceRepository cslDataSourceRepository;
 
-	@Autowired
 	private DataEventRepository dataEventRepository;
 
-	@Autowired
 	private DataTemplateRepository dataTemplateRepository;
 
-	@Autowired
 	private FileProcessingService fileProcessingService;
 
-	@Autowired
 	private KafkaPublisherService kafkaPublisherService;
 	
+	@Value("${datasource.minimumIdle}")
+	private int minimumIdle;
+	
+	@Value("${datasource.maximumPoolSize}")
+	private int maximumPoolSize;
+	
+	@Value("${datasource.connectionTimeout}")
+	private int connectionTimeout;	
+	
+	@Value("${datasource.idleTimeout}")
+	private int idleTimeout;
+	
+
 	private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd");
+	
+	
+	@Autowired
+	public DataBaseReader(CSLDataSourceRepository cslDataSourceRepository,
+			DataEventRepository dataEventRepository,
+			DataTemplateRepository dataTemplateRepository,
+			FileProcessingService fileProcessingService,
+			KafkaPublisherService kafkaPublisherService) {
+		
+		this.cslDataSourceRepository = cslDataSourceRepository;
+		this.dataEventRepository = dataEventRepository;
+		this.dataTemplateRepository = dataTemplateRepository;
+		this.fileProcessingService = fileProcessingService;
+		this.kafkaPublisherService = kafkaPublisherService;
+		
+		
+	}
 
 	@Override
 	public void processFile(DataTemplate dataTemplate, File fileName) {
@@ -86,21 +113,27 @@ public class DataBaseReader extends IDataReader {
 			log.info("datasource type {} run command {}", cslDataSource.getSourceType(), cslDataSource.getRunCommand());
 
 			int totalTasks = 0;
+			ResultSet rs = null;
+			Connection conn = null;
+			CallableStatement callableStatement = null;
+			PreparedStatement preparedStatement = null;
 
-			try (Connection conn = dataSource.getConnection()) {
-				ResultSet rs = null;
+			try {
+				
+				conn = dataSource.getConnection();
+				
 				switch (cslDataSource.getSourceType()) {
 				case "sproc":
 					String finalSql = this.replaceParams(cslDataSource.getRunCommand(), dataEvent.getBusinessDate(), dataEvent.getParams());
 					log.info("executing sql query {}", finalSql);
-					CallableStatement callableStatement = conn.prepareCall(finalSql);
+					callableStatement = conn.prepareCall(finalSql);
 					rs = callableStatement.executeQuery();
 					break;
 				case "sql":
 					String sqlQuery = new String(Files.readAllBytes(Paths.get(cslDataSource.getRunCommand())));
 					sqlQuery = this.replaceParams(sqlQuery, dataEvent.getBusinessDate(), dataEvent.getParams());
 					log.info("executing sql query {}", sqlQuery);
-					PreparedStatement preparedStatement = conn.prepareStatement(sqlQuery);
+					preparedStatement = conn.prepareStatement(sqlQuery);
 					rs = preparedStatement.executeQuery();
 					break;
 				default:
@@ -132,6 +165,21 @@ public class DataBaseReader extends IDataReader {
 				}
 				kafkaPublisherService.closeProducer(producer);
 				
+			}finally {
+				
+				if(rs != null ) {
+					rs.close();
+				}
+				if(callableStatement != null) {
+					callableStatement.close();
+				}
+				if( preparedStatement != null) {
+					preparedStatement = null;
+				}
+				
+				if(conn != null) {
+					conn.close();
+				}
 			}
 
 			if (totalTasks > 0) {
@@ -231,10 +279,10 @@ public class DataBaseReader extends IDataReader {
 		String[] credentials = cslDataServer.getServerCredentials().split("/");
 		config.setUsername(credentials[0].trim());
 		config.setPassword(credentials[1].trim());
-//	    config.setMinimumIdle(minimumIdle);
-//	    config.setMaximumPoolSize(maximumPoolSize);
-		// config.setConnectionTimeout(connectionTimeout);
-		// config.setIdleTimeout(idleTimeout);
+	    config.setMinimumIdle(minimumIdle);
+	    config.setMaximumPoolSize(maximumPoolSize);
+		 config.setConnectionTimeout(connectionTimeout);
+		 config.setIdleTimeout(idleTimeout);
 		// config.setLeakDetectionThreshold(60000);
 		return new HikariDataSource(config);
 	}
