@@ -19,4 +19,15 @@ public interface ReprocessorService {
 	public void performReprocessingHftAccountByPriority(Date businessDate,Date toDate, String acctNbr, String productId);
 	
 	public void clearTaxlots(Date businessDate,Date toDate, String acctNbr, String productId);
+
+	public void clearTaxlotsPP(Date businessDate, Date toDate, String acctNbr, String productId);
+
+	public boolean performReprocessingPP(Date businessDate, Date toDate, String acctNbr, String productId);
+
+	public void performReprocessingByPriorityPP(Date fromDate,Date toDate, String acctNbr,
+											  String productId);
+
+	public void performReprocessingHftAccountByPriorityPP(Date businessDate,Date toDate, String acctNbr, String productId);
+
+	public void prepareDataForReprocessingPP(Date businessDate, Date toDate, String acctNbr, Long productId);
 }

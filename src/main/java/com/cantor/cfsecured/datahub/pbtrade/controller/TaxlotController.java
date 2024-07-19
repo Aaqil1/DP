@@ -151,7 +151,6 @@ public class TaxlotController {
 		return message;
 	}
 	
-	
 	@RequestMapping(value = "/trigger/dtdPrevious", method = RequestMethod.GET)
 	public String triggerPreviousDayJob(@RequestParam("BusinessDate") Date businessDate) {
 		log.info("taxlots - triggering DTD job for {}", businessDate);
@@ -227,6 +226,75 @@ public class TaxlotController {
 		String message = "SUCCESS";
 		
 		
+		return message;
+	}
+
+	@RequestMapping(value = "/trigger/dtdPP", method = RequestMethod.GET)
+	public String triggerDailyJobPP(@RequestParam("BusinessDate") Date businessDate) {
+		log.info("taxlots - triggering DTD job PP for {}", businessDate);
+
+		boolean validDate = dataEventService.checkIfProcessingForValidDate(businessDate);
+		String message = "SUCCESS";
+		if(validDate) {
+			this.dataEventService.createDataEvent("DTD_JOB_PP", businessDate.toLocalDate(), "EOD", null);
+		}else {
+			message  = " Cannot process older dates ; use the alternative api";
+		}
+
+
+		return message;
+	}
+
+	@RequestMapping(value = "/trigger/dtdPreviousPP", method = RequestMethod.GET)
+	public String triggerPreviousDayJobPP(@RequestParam("BusinessDate") Date businessDate) {
+		log.info("taxlots - triggering DTD job PP for {}", businessDate);
+
+		String message = "SUCCESS";
+		this.dataEventService.createDataEvent("DTD_JOB_PP", businessDate.toLocalDate(), "EOD", null);
+
+
+		return message;
+	}
+
+	@RequestMapping(value = "/trigger/clearTaxlotsPP", method = RequestMethod.GET)
+	public String clearTaxlotsPP(@RequestParam("fromDate") Date fromDate,
+							   @RequestParam("toDate") Date toDate,
+							   @RequestParam("AcctNbr") String acctNbr, @RequestParam("ProductId") String productId) {
+
+		log.info("taxlots - from clear taxlots PP  {}", fromDate);
+
+		reprocessorService.clearTaxlotsPP(fromDate, toDate, acctNbr, productId);
+
+		String message = "SUCCESS";
+
+		return message;
+	}
+
+	@RequestMapping(value = "/trigger/reprocessByPriorityPP", method = RequestMethod.GET)
+	public String reprocessByTransactionPriorityPP(@RequestParam("fromDate") Date fromDate,
+												 @RequestParam("toDate") Date toDate,
+												 @RequestParam("AcctNbr") String acctNbr, @RequestParam("ProductId") String productId) {
+
+		log.info("taxlots - reprocess YTD job PP based on prirority for {}", fromDate);
+
+		reprocessorService.performReprocessingByPriorityPP(fromDate, toDate, acctNbr, productId);
+
+		String message = "SUCCESS";
+
+		return message;
+	}
+
+	@RequestMapping(value = "/trigger/reprocessHftByPriorityPP", method = RequestMethod.GET)
+	public String reprocessHftByTransactionPriorityPP(@RequestParam("fromDate") Date fromDate,
+													@RequestParam("toDate") Date toDate,
+													@RequestParam("AcctNbr") String acctNbr, @RequestParam("ProductId") String productId) {
+
+		log.info("taxlots - reprocess YTD job PP based on prirority for Hft account on {}", fromDate);
+
+		reprocessorService.performReprocessingHftAccountByPriorityPP(fromDate, toDate, acctNbr, productId);
+
+		String message = "SUCCESS";
+
 		return message;
 	}
 	

@@ -269,11 +269,117 @@ public class ReprocessorServiceImpl implements ReprocessorService{
 		
 		prepareDataForReprocessing(businessDate, toDate, parameters.getAccountNumber(),
 				parameters.getProductId());
-		
-		
+
+
+	}
+
+	@Override
+	public void clearTaxlotsPP(Date businessDate, Date toDate, String acctNbr, String productId) {
+
+		DataEventParameters parameters = createEventParameters(acctNbr, productId);
+
+		if(toDate == null ) {
+			toDate = dateRepository.findLastBusinessDate();
+		}
+
+		prepareDataForReprocessingPP(businessDate, toDate, parameters.getAccountNumber(),
+				parameters.getProductId());
+
+
+	}
+
+	@Override
+	public boolean performReprocessingPP(Date businessDate, Date toDate, String acctNbr, String productId) {
+
+		boolean reprocessScheduled = Boolean.FALSE;
+
+		String templateName = Constants.YTD_REPROCESS_PP;
+
+		DataEventParameters parameters = createEventParameters(acctNbr, productId);
+		String json = createJsonParameters(parameters);
+
+		if(toDate == null ) {
+			toDate = dateRepository.findLastBusinessDate();
+		}
+
+		prepareDataForReprocessingPP(businessDate,toDate, parameters.getAccountNumber(), parameters.getProductId());
+
+		if(!ALL.equals(parameters.getAccountNumber())) {
+
+			templateName = getTemplateBasedOnAccountActivity(businessDate, toDate,
+					templateName, parameters);
+		}
+
+		if (templateName != null) {
+			DataTemplate dataTemplate = dataTemplateService.findDataTemplateByName(templateName);
+
+			dataEventService.createDataEventForDateRange(dataTemplate.getTemplateId(),
+					dataTemplate.getTemplateName(), businessDate.toLocalDate(), toDate.toLocalDate(), json);
+
+			reprocessScheduled = Boolean.TRUE;
+		}
+
+		return reprocessScheduled;
+	}
+
+	@Override
+	public void performReprocessingByPriorityPP(Date businessDate,Date toDate, String acctNbr, String productId) {
+		String templateName = Constants.YTD_REPROCESS_BY_PRIORITY_PP;
+
+		DataEventParameters parameters = createEventParameters(acctNbr, productId);
+		String json = createJsonParameters(parameters);
+
+		if(toDate == null ) {
+			toDate = dateRepository.findLastBusinessDate();
+		}
+
+		prepareDataForReprocessingPP(businessDate,toDate, parameters.getAccountNumber(), parameters.getProductId());
+
+		DataTemplate dataTemplate = dataTemplateService.findDataTemplateByName(templateName);
+		dataEventService.createDataEventForDateRange(dataTemplate.getTemplateId(),
+				dataTemplate.getTemplateName(), businessDate.toLocalDate(), toDate.toLocalDate(), json);
+
 	}
 
 
+	@Override
+	public void performReprocessingHftAccountByPriorityPP(Date businessDate,Date toDate, String acctNbr, String productId) {
+		String templateName = Constants.YTD_REPROCESS_HFT_BY_PRIORITY_PP;
+
+		DataEventParameters parameters = createEventParameters(acctNbr, productId);
+		String json = createJsonParameters(parameters);
+
+		if(toDate == null ) {
+			toDate = dateRepository.findLastBusinessDate();
+		}
+
+		boolean isTradeAccount = isFCTProcessingRequired(businessDate, toDate, parameters);
+
+		log.info( " {} is a valid trade Account ? {} ,", parameters.toString(), isTradeAccount);
+
+		if (isTradeAccount) {
+
+			boolean isHFTAccount = isHFTAccountProcessRequired(parameters);
+
+			log.info( " {} is a valid HFT Account ? {} ,", parameters.toString(), isHFTAccount);
+
+			if(isHFTAccount) {
+
+				prepareDataForReprocessingPP(businessDate,toDate, parameters.getAccountNumber(), parameters.getProductId());
+
+				DataTemplate dataTemplate = dataTemplateService.findDataTemplateByName(templateName);
+				dataEventService.createDataEventForDateRange(dataTemplate.getTemplateId(),
+						dataTemplate.getTemplateName(), businessDate.toLocalDate(), toDate.toLocalDate(), json);
+			}
+		}
+
+	}
+
+	@Override
+	public void prepareDataForReprocessingPP(Date businessDate,Date toDate, String acctNbr, Long productId) {
+
+		taxlots.prepareForReprocessingPP(businessDate,toDate, acctNbr, productId);
+	}
 
 
 }
