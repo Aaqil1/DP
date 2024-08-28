@@ -156,5 +156,16 @@ public class DateUtils {
 
 		return dateString;
 	}
+	
+	public static LocalDate parseDateStringToLocalDate(String date, String format) {
+		LocalDate localDate = LocalDate.now();
+
+		if (date != null && !date.trim().isEmpty()) {
+
+			localDate = LocalDate.parse(date, getDateTimeFormatter(format));
+		}
+		return localDate;
+
+	}
 
 }

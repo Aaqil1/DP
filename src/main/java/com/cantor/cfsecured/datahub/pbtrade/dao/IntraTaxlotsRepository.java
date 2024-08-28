@@ -1,6 +1,7 @@
 package com.cantor.cfsecured.datahub.pbtrade.dao;
 
 import java.sql.Date;
+import java.util.List;
 
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.cantor.cfsecured.datahub.pbtrade.model.IntraTaxlots;
+import com.cantor.cfsecured.datahub.pbtrade.model.StgGenTaxlots;
 
 @Repository
 public interface IntraTaxlotsRepository extends CrudRepository<IntraTaxlots, Integer>
@@ -49,4 +51,7 @@ public interface IntraTaxlotsRepository extends CrudRepository<IntraTaxlots, Int
 	@Modifying
 	@Query(nativeQuery=true, value="{CALL PrepareReprocessData_PP(:fromDate, :toDate, :acctNbr, :productId)}")
 	void prepareForReprocessingPP(@Param("fromDate")Date fromDate,@Param("toDate")Date toDate, @Param("acctNbr") String acctNbr, @Param("productId") Long productId);
+	
+
+	
 }
