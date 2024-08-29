@@ -199,16 +199,16 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			int index = latestFile.getName().lastIndexOf('.');
 			boolean isValidFileExt = dataTemplate.getSourceType()
 					.equalsIgnoreCase(latestFile.getName().substring(index + 1));			
-			boolean isValidFile;
+		//	boolean isValidFile = true;
 
-			if (!isEtfFile) {
-				isValidFile = isValidFileFormat(csvReader.peek(), templateFields);
-			} else {
-				isValidFile = true;
-			}
+//			if (!isEtfFile) {
+//				isValidFile = isValidFileFormat(csvReader.peek(), templateFields);
+//			} else {
+//				isValidFile = true;
+//			}
 
 			Integer counter = 0;
-			if (isValidFile && isValidFileExt) {
+			if ( isValidFileExt) {
 				
 				/*// below if block is being added to handle the ETF file which is not having any header.
 				// it starts having data only in the first row.
@@ -485,21 +485,24 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			obj.put(DataPublisherConstants.JSON_TEMPLATE_ID, String.valueOf(event.getTemplateId()));
 			obj.put(DataPublisherConstants.JSON_BUSINESS_DATE, event.getBusinessDate());
 			
-			
 			int counter = 0;
+			int fields = templateFieldFields.size();
 			for (String dataString : nextLine) {
 				// below condition was added to handle RPrice files which is having different
 				// columns compare to other files.
-				if (templateFieldFields.get(counter).getFieldseq() == 0) {
-					log.info("This column {} from file has to skip and it should not be part of JSON ",
-							templateFieldFields.get(counter).getFieldname());
+				if (counter < fields) {
+					if (templateFieldFields.get(counter).getFieldseq() == 0) {
+						log.info("This column {} from file has to skip and it should not be part of JSON ",
+
+								templateFieldFields.get(counter).getFieldname());
+						counter++;
+						continue;
+					}
+
+					obj.put(templateFieldFields.get(counter).getFieldname(), dataString);
+
 					counter++;
-					continue;
 				}
-
-				obj.put(templateFieldFields.get(counter).getFieldname(), dataString);
-
-				counter++;
 			}
 		} catch (JSONException e) {
 			log.error("Exception while generationg JSON String ");
@@ -598,8 +601,10 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	public boolean isValidRecord(List<TemplateFields> templateFields, String[] nextLine) {
 		boolean isValidRecord = true;
 		TemplateFields templateField = null;
-		if (nextLine.length != templateFields.size()) {
+		if (nextLine.length < templateFields.size()) {
 			isValidRecord = false;
+			
+			log.info("the record is not valid as the record length is {} and templatefields is of {}", nextLine.length , templateFields.size());
 			return isValidRecord;
 		}
 		for (int i = 0; i < templateFields.size(); i++) {
