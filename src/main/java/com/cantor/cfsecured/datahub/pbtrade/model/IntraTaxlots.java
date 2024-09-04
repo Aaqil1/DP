@@ -85,4 +85,7 @@ public class IntraTaxlots {
 	
 	@Column(name="source")
 	private String Source;
+	
+	private String sourceSecID;
+	
 }
