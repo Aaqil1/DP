@@ -1,5 +1,7 @@
 package com.cantor.cfsecured.datahub.model;
 
+import java.time.LocalDate;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.Data;
@@ -13,4 +15,10 @@ public class DataEventParameters {
 	
 	@JsonProperty("productId")
 	private Long productId;
+	
+	@JsonProperty("fromDate")
+	private LocalDate fromDate;
+	
+	@JsonProperty("toDate")
+	private LocalDate toDate;
 }

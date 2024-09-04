@@ -88,4 +88,12 @@ public final class ObjectMapperUtil {
 		return null;
 
 	}
+	
+	public static String writeToJson(final Object obj) {
+		try {
+			return getObjectMapper().writeValueAsString(obj);
+		} catch (JsonProcessingException e) {
+			throw new RuntimeException(e);
+		}
+	}
 }
