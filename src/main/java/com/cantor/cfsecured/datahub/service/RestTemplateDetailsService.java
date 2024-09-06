@@ -207,7 +207,7 @@ public class RestTemplateDetailsService {
 		String serviceConfig = sourcepathInfo.get("serviceConfig");
 
 		Map<String,String> queryParamsMap = null;
-		return resttemplateDetails(path, serviceConfig, HttpMethod.POST, queryParamsMap, null);
+		return resttemplateDetails(path, serviceConfig, HttpMethod.POST, queryParamsMap, new HttpHeaders());
 	}
 	
 	private String dbParamExtraction(Map<String, Object> map) {
