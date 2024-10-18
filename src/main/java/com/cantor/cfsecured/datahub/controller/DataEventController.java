@@ -39,7 +39,8 @@ public class DataEventController {
 	public String triggerDailyJob(@RequestParam("BusinessDate") Date businessDate,
 			@RequestParam(required = false) String accountNumber,
 			@RequestParam(required = false) boolean isMTd,
-			@RequestParam(required = false, defaultValue = "true") boolean collateralReset) {
+			@RequestParam(required = false, defaultValue = "true") boolean collateralReset,
+			@RequestParam(required = false) String entity) {
 		
 		log.info("ABF - triggering abf-calculator job for {} with MTD flag as  {}", businessDate, isMTd );
 		
@@ -47,9 +48,14 @@ public class DataEventController {
 			accountNumber = Constants.ALL;
 		}
 		
+		if(StringUtils.isEmpty(entity)) {
+			entity = Constants.ALL;
+		}
+		
 		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
 		paramMap.put("accountNumber", accountNumber);
 		paramMap.put("collateralReset", collateralReset);
+		paramMap.put("entity", entity);
 		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
 		
 		if (isMTd) {
@@ -68,7 +74,8 @@ public class DataEventController {
 	@RequestMapping(value = "/trigger/credit-calculator", method = RequestMethod.GET)
 	public String triggerCreditDaily(@RequestParam("BusinessDate") Date businessDate,
 			@RequestParam(required = false) String accountNumber,
-			@RequestParam(required = false) boolean isMTd) {
+			@RequestParam(required = false) boolean isMTd,
+			@RequestParam(required = false) String entity) {
 		log.info("ABF - triggering abf-credit job for {}", businessDate);
 		
 		
@@ -76,8 +83,13 @@ public class DataEventController {
 			accountNumber = Constants.ALL;
 		}
 		
+		if(StringUtils.isEmpty(entity)) {
+			entity = Constants.ALL;
+		}
+		
 		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
 		paramMap.put("accountNumber", accountNumber);
+		paramMap.put("entity", entity);
 		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
 		
 		if (isMTd) {
@@ -131,7 +143,8 @@ public class DataEventController {
 	
 	@RequestMapping(value = "/trigger/abfdebitandcreditcalculation", method = RequestMethod.GET)
 	public String triggerDailyJobforABFCalculation(@RequestParam("BusinessDate") Date businessDate,
-			@RequestParam(required = false) String accountNumber) {
+			@RequestParam(required = false) String accountNumber,
+			@RequestParam(required = false) String entity) {
 		
 		log.info("ABF - triggering abf-credit job for {}", businessDate);
 
@@ -139,8 +152,13 @@ public class DataEventController {
 			accountNumber = Constants.ALL;
 		}
 
+		if(StringUtils.isEmpty(entity)) {
+			entity = Constants.ALL;
+		}
+
 		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
 		paramMap.put("accountNumber", accountNumber);
+		paramMap.put("entity", entity);
 		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
 		this.dataEventService.createDataEvent("ABF_EOD", businessDate.toLocalDate(), "EOD", params);
 		return "SUCCESS";
@@ -149,16 +167,21 @@ public class DataEventController {
 	
 	@RequestMapping(value = "/trigger/ticketfeecalculation", method = RequestMethod.GET)
 	public String triggerDailyJobforTicketfeeCalculation(@RequestParam("BusinessDate") Date businessDate,
-			@RequestParam(required = false) String accountNumber) {
+			@RequestParam(required = false) String accountNumber,@RequestParam(required = false) String entity) {
 
 		log.info("Ticketfee - triggering ticketfee job for {}", businessDate);
 
 		if (StringUtils.isEmpty(accountNumber)) {
 			accountNumber = Constants.ALL;
 		}
+		
+		if (StringUtils.isEmpty(entity)) {
+			entity = Constants.ALL;
+		}
 
 		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
 		paramMap.put("accountNumber", accountNumber);
+		paramMap.put("entity", entity);
 		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
 		this.dataEventService.createDataEvent(Constants.TICKET_FEE_EOD, businessDate.toLocalDate(), "EOD", params);
 		return "SUCCESS";

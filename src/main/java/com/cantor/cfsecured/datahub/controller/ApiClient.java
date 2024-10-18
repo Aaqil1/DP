@@ -3,6 +3,7 @@ package com.cantor.cfsecured.datahub.controller;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStreamReader;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
@@ -18,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.TimeZone;
+import java.util.Objects;
+import java.util.zip.GZIPInputStream;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -26,6 +29,7 @@ import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpRequest;
@@ -520,7 +524,7 @@ public class ApiClient {
 	public <T> T invokeAPI(String path, String serviceConfig, HttpMethod method,
 			MultiValueMap<String, String> queryParams, Object body, HttpHeaders headerParams,
 			MultiValueMap<String, Object> formParams, List<MediaType> accept, MediaType contentType, String[] authNames,
-			ParameterizedTypeReference<T> returnType) throws RestClientException {
+						   ParameterizedTypeReference<T> returnType) throws RestClientException {
 		updateParamsForAuth(authNames, queryParams, headerParams);
 
 		if (serviceConfig != null) {
@@ -559,18 +563,47 @@ public class ApiClient {
 			if (returnType == null) {
 				return null;
 			}
-			return responseEntity.getBody();
+			Object responseEntityBody = responseEntity.getBody();
+			if (responseEntityBody instanceof Resource) {
+				Resource resource = (Resource) responseEntityBody;
+				String respContentType = responseEntity.getHeaders().getFirst(HttpHeaders.CONTENT_TYPE);
+
+				if (MediaType.APPLICATION_OCTET_STREAM.toString().equalsIgnoreCase(respContentType)) {
+
+					ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+					String response = "";
+					try (GZIPInputStream gzipInputStream = new GZIPInputStream(Objects.requireNonNull(resource).getInputStream())) {
+						final byte[] data = new byte[8192];
+						int nRead;
+						while ((nRead = gzipInputStream.read(data)) != -1) {
+							byteArrayOutputStream.write(data, 0, nRead);
+						}
+						byte[] content = byteArrayOutputStream.toByteArray();
+						response = new String(content, StandardCharsets.UTF_8);
+						log.info("response {}", response);
+
+					} catch (Exception e) {
+						log.error("Exception while decompressing FxRates gzip data {}", e);
+					}
+					return (T) response;
+				}
+			} else {
+				return (T) responseEntityBody;
+			}
 		} else {
 			// The error handler built into the RestTemplate should handle 400 and 500
 			// series errors.
 			throw new RestClientException(
 					"API returned " + statusCode + " and it wasn't handled by the RestTemplate error handler");
 		}
+		return null;
 	}
+
 
 	/**
 	 * Add headers to the request that is being built
-	 * 
+	 *
 	 * @param headers        The headers to add
 	 * @param requestBuilder The current request
 	 */
@@ -587,7 +620,7 @@ public class ApiClient {
 
 	/**
 	 * Build the RestTemplate used to make HTTP requests.
-	 * 
+	 *
 	 * @return RestTemplate
 	 */
 	protected RestTemplate buildRestTemplate() {

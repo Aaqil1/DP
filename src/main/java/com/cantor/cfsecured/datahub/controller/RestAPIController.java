@@ -41,6 +41,12 @@ public class RestAPIController {
 	@Value("${spacaccess.api.password}")
 	private String spacAccessPassword;
 
+	@Value("${sourceSystem}")
+	private String fxRatesAccessUserid;
+
+	@Value("${fxRatesAPIToken}")
+	private String fxRatesAccessPassword;
+
 	@RequestMapping(value = "/trigger/benchmarkrate-load", method = RequestMethod.GET)
 	public String benchMarkRateProcessing(@RequestParam("BusinessDate") Date businessDate) {
 		log.info("taxlots - benchmarkrate-load for {}", businessDate);
@@ -60,6 +66,22 @@ public class RestAPIController {
 			return "SUCCESS";
 		}
 		return "FAILED";
+	}
+
+	@RequestMapping(value = "/trigger/fxRates", method = RequestMethod.GET)
+	public String fxRatesProcessing(@RequestParam("BusinessDate") Date businessDate, @RequestParam("ExchangeCode") String exchangeCode) {
+		log.info("FxRates Load for {}", businessDate);
+		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
+
+		paramMap.put("tokenRequired", Boolean.FALSE);
+		paramMap.put("password", fxRatesAccessPassword);
+		paramMap.put("userName", fxRatesAccessUserid);
+		paramMap.put("HttpMethod", RequestMethod.GET);
+		paramMap.put("exchangeCode", exchangeCode);
+
+		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+		this.dataEventService.createDataEvent(Constants.FX_RATES, businessDate.toLocalDate(), "EOD", params);
+		return "SUCCESS";
 	}
 
 	@RequestMapping(value = "/trigger/bval-prices", method = { RequestMethod.POST, RequestMethod.GET })

@@ -16,6 +16,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 
 import com.cantor.cfsecured.datahub.constants.Constants;
@@ -95,22 +97,31 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 			List<Object> objArrList = Collections.emptyList();
 			String token = null;
 			AccessTokenRequest request = checkIfTokenRequired(dataEvent.getParams());
-			if(request != null) {
+			if(request != null && Boolean.TRUE.equals(request.getTokenRequired())) {
 				token = restLoginService.login(request);
 			}
 			// calling RestTemplate
+			final HttpHeaders headerParams = new HttpHeaders();
+
+			if(StringUtils.isNotEmpty(token)) {
+				headerParams.set("Authorization", "Bearer "+token);
+			}
+			if(request != null && Constants.SOURCE_SYSTEM_PARAM_VALUE_FX_RATES.equals(request.getUserName())) {
+				headerParams.set(Constants.SOURCE_SYSTEM_PARAM, request.getUserName());
+				headerParams.set(Constants.API_TOKEN_PARAM, request.getPassword());
+				headerParams.set(HttpHeaders.ACCEPT_ENCODING, Constants.GZIP_ACCEPT_ENCODING);
+			}
 			Object apiResults = restTemplateDetailsService.findDetails(dataEvent.getParams(),
-					dataTemplate.getSourcePath(), businessDate, token );
+					dataTemplate.getSourcePath(), businessDate, headerParams);
 
 			// checks the type of returned Object from api, if list processing further or
 			// routing to interface class
 			if (apiResults != null) {
 
-				log.info("size of objects Recieved in form of List " + objArrList.size());
-
 				RestApiResults handler = this.getFileProcessingClass(dataTemplate.getServiceConfig());
 				objArrList = (List<Object>) handler.getRestApiResults(dataTemplate.getTemplateId(), apiResults,
-						businessDate, dataEvent.getEventId());
+						businessDate, dataEvent);
+				log.info("size of objects Recieved in form of List " + objArrList.size());
 
 			}
 			// processing the api results
@@ -218,13 +229,15 @@ public class RestTemplateServiceImpl implements RestTemplateReaderService {
 		AccessTokenRequest request = null;
 		if(params !=null ) {
 			try {
-				Map<String, String> map = new ObjectMapper().readValue(params, LinkedHashMap.class);
+				Map<String, Object> map = new ObjectMapper().readValue(params, LinkedHashMap.class);
 				if(map.get("tokenRequired") != null ) {
 					request = new AccessTokenRequest();
-					request.setTokenRequired(Boolean.TRUE);
-					request.setPassword(map.get("password"));
-					request.setUserName(map.get("userName"));
-					request.setSignInUrl(map.get("signInUrl"));
+					log.info("token required {}", map.get("tokenRequired"));
+					request.setTokenRequired((map.get("tokenRequired") instanceof Boolean && ((Boolean) map.get("tokenRequired"))) ? Boolean.TRUE : Boolean.FALSE);
+					request.setPassword((String) map.get("password"));
+					request.setUserName((String) map.get("userName"));
+					request.setSignInUrl((String) map.get("signInUrl"));
+					request.setHttpMethod(HttpMethod.valueOf((String) map.get("HttpMethod")));
 				}
 				
 			} catch (IOException e) {

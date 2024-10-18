@@ -46,7 +46,7 @@ public class RestLoginService {
 	        try{
 	            responseEntity = restTemplate.exchange(
 	                   request.getSignInUrl(),
-	                    HttpMethod.POST,
+	                    request.getHttpMethod(),
 	                    requestEntity,
 	                    String.class);
 	        }catch(RestClientException e){

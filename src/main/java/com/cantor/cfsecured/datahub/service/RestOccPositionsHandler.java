@@ -3,6 +3,8 @@ package com.cantor.cfsecured.datahub.service;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import com.cantor.cfsecured.datahub.model.DataEvent;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
@@ -17,8 +19,8 @@ public class RestOccPositionsHandler implements RestApiResults {
 
 	@Override
 	public List<Object> getRestApiResults(Integer templateId, Object apiResults, String businessDate,
-			Integer dataEventId) {
-		log.info("Start to get all rows for Occ Positions eventId: {}", dataEventId);
+										  DataEvent dataEvent) {
+		log.info("Start to get all rows for Occ Positions eventId: {}", dataEvent.getEventId());
 		List<OccPositionsSource> occPositionsSourceList = new ArrayList<OccPositionsSource>();
 		List<Object> resultSet = Collections.emptyList();
 		String apiResultsDetails = (String) apiResults;
@@ -43,14 +45,14 @@ public class RestOccPositionsHandler implements RestApiResults {
 			for (int i = 0; i < occPositionsSourceList.size(); i++) {
 				JSONObject jsonObj = new JSONObject(occPositionsSourceList.get(i));
 				jsonObj.put(DataPublisherConstants.JSON_EVENT_ID,
-						String.valueOf(dataEventId != null ? dataEventId : null));
+						String.valueOf(dataEvent.getEventId() != null ? dataEvent.getEventId() : null));
 				jsonObj.put(DataPublisherConstants.JSON_TEMPLATE_ID,
 						String.valueOf(templateId != null ? templateId : null));
 
 				resultSet.add(jsonObj.toString());
 			}
 		}
-		log.info("Extraction of all rows are completed for eventId :{}", dataEventId);
+		log.info("Extraction of all rows are completed for eventId :{}", dataEvent.getEventId());
 		return resultSet;
 	}
 }

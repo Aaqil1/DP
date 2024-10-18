@@ -7,12 +7,14 @@ import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -54,16 +56,12 @@ public class RestTemplateDetailsService {
 		this.apiClient = apiClient;
 	}
 
-	public Object resttemplateDetails(String path, String serviceConfig, HttpMethod httpMethod, String token, Map<String,String> queryParamsMap)
+	public Object resttemplateDetails(String path, String serviceConfig, HttpMethod httpMethod, Map<String,String> queryParamsMap,
+									  HttpHeaders headerParams)
 			throws RestClientException {
 		Object postBody = null;
 
 		final MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<String, String>();
-		final HttpHeaders headerParams = new HttpHeaders();
-		
-		if(StringUtils.isNotEmpty(token)) {
-			headerParams.set("Authorization", "Bearer "+token);
-		}
 		final MultiValueMap<String, Object> formParams = new LinkedMultiValueMap<String, Object>();
 
 		final String[] accepts = { "application/json;charset=UTF-8" };
@@ -85,14 +83,29 @@ public class RestTemplateDetailsService {
 					accept, contentType, authNames, returnType);
 		} else {
 			ParameterizedTypeReference<Object> returnType = new ParameterizedTypeReference<Object>() {};
+			if (headerParams != null && !headerParams.isEmpty()
+					&& isFxRatesAPI(headerParams)) {
+				ParameterizedTypeReference<Resource> fxRatesReturnType = new ParameterizedTypeReference<Resource>() {};
+				return apiClient.invokeAPI(path, serviceConfig, httpMethod, queryParams, postBody, headerParams, formParams,
+						accept, contentType, authNames, fxRatesReturnType);
+			}
 			return apiClient.invokeAPI(path, serviceConfig, httpMethod, queryParams, postBody, headerParams, formParams,
 					accept, contentType, authNames, returnType);
 		}
 	}
 
-	
+	private Boolean isFxRatesAPI(HttpHeaders headerParams) {
+		Boolean isFxRatesAPI = false;
+		if (headerParams.get(HttpHeaders.ACCEPT_ENCODING) != null && Objects.requireNonNull(headerParams.get(HttpHeaders.ACCEPT_ENCODING)).stream()
+				.anyMatch(Constants.GZIP_ACCEPT_ENCODING::equals)) {
+			isFxRatesAPI = true;
+		}
+		return isFxRatesAPI;
+	}
+
+
 	@SuppressWarnings("unchecked")
-	public Object findDetails(String params, String sourcePathfromDB, String businessDate, String token) {
+	public Object findDetails(String params, String sourcePathfromDB, String businessDate, HttpHeaders httpHeaders) {
 
 		Map<String, String> sourcepathInfo = getURlformation(sourcePathfromDB);
 
@@ -111,7 +124,7 @@ public class RestTemplateDetailsService {
 			
 		} else {
 			
-			if(token == null) {
+			if(httpHeaders == null || httpHeaders.isEmpty()) {
 				try {
 					
 					map = new ObjectMapper().readValue(params, LinkedHashMap.class);
@@ -140,19 +153,21 @@ public class RestTemplateDetailsService {
 					"Missing the required parameter 'businessDate' when calling findRateUsingGET");
 		}
 
-		String path = sourcepathInfo.get("sourcePath") + "/" + extractedparam;
+        assert extractedparam != null;
+        assert httpHeaders != null;
+        String path = httpHeaders.containsKey(Constants.SOURCE_SYSTEM_PARAM) ? sourcepathInfo.get("sourcePath") : sourcepathInfo.get("sourcePath") + "/" + extractedparam;
 		String serviceConfig = sourcepathInfo.get("serviceConfig");
 
-		return resttemplateDetails(path, serviceConfig, httpMethod, token, queryParamsMap);
+		return resttemplateDetails(path, serviceConfig, httpMethod, queryParamsMap, httpHeaders);
 	}
 
 	public Map<String, String> mapQueryParameters(Map<String, String> map, String businessDate) {
 		for (Map.Entry<String, String> entry : map.entrySet()) {
 			switch (entry.getValue()) {
-			case "businessDate":
-				map.put(entry.getKey(), businessDate.replaceAll("-", ""));
-				break;
-			default:
+				case "businessDate":
+					map.put(entry.getKey(), businessDate.replaceAll("-", ""));
+					break;
+				default:
 			}
 		}
 		return map;
@@ -190,9 +205,9 @@ public class RestTemplateDetailsService {
 
 		String path = sourcepathInfo.get("sourcePath") + extractedparam;
 		String serviceConfig = sourcepathInfo.get("serviceConfig");
-		
+
 		Map<String,String> queryParamsMap = null;
-		return resttemplateDetails(path, serviceConfig, HttpMethod.POST, token, queryParamsMap);
+		return resttemplateDetails(path, serviceConfig, HttpMethod.POST, queryParamsMap, new HttpHeaders());
 	}
 	
 	private String dbParamExtraction(Map<String, Object> map) {
