@@ -87,6 +87,11 @@ dependencies {
 	testAnnotationProcessor("org.projectlombok:lombok:${lombokVersion}")
 	compileOnly("org.projectlombok:lombok:${lombokVersion}")
 	testCompile("org.projectlombok:lombok:${lombokVersion}")
+	
+			//swagger
+	compile("io.springfox:springfox-boot-starter:3.0.0")
+	compile("io.springfox:springfox-swagger-ui:3.0.0")
+	
 }
 
 def getNextReleaseVersion() {
