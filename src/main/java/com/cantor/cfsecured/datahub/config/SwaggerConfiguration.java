@@ -1,4 +1,4 @@
-/**package com.cantor.cfsecured.datahub.config;
+package com.cantor.cfsecured.datahub.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -41,4 +41,4 @@ public class SwaggerConfiguration {
 	            .defaultModelsExpandDepth(-1)
 	            .build();
 	}
-}**/
+}
