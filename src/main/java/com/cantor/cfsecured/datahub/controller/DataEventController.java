@@ -187,5 +187,40 @@ public class DataEventController {
 		return "SUCCESS";
 
 	}
+
+	@RequestMapping(value = "/trigger/shortsaleproceed-calculator", method = RequestMethod.GET)
+	public String triggerShortSaleProceedDaily(@RequestParam("BusinessDate") Date businessDate,
+									 @RequestParam(required = false) String accountNumber,
+									 @RequestParam(required = false) boolean isMTd,
+									 @RequestParam(required = false) String entity) {
+
+		log.info("ABF - triggering short-sale-proceed job for {}", businessDate);
+
+		if(StringUtils.isEmpty(accountNumber)) {
+			accountNumber = Constants.ALL;
+		}
+
+		if (StringUtils.isEmpty(entity)) {
+			entity = Constants.ALL;
+		}
+
+		Map<String, Object> paramMap = new LinkedHashMap<String, Object>();
+		paramMap.put("accountNumber", accountNumber);
+		paramMap.put("entity", entity);
+		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+
+		if (isMTd) {
+
+			LocalDate startDate =	businessDate.toLocalDate().withDayOfMonth(1);
+			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate, businessDate.toLocalDate());
+			dateRange.stream().forEach(date ->
+					this.dataEventService.createDataEvent(Constants.SHORT_SALE_PROCEED, date, "EOD", params));
+
+		}else {
+
+			this.dataEventService.createDataEvent(Constants.SHORT_SALE_PROCEED, businessDate.toLocalDate(), "EOD", params);
+		}
+		return "SUCCESS";
+	}
 	
 }

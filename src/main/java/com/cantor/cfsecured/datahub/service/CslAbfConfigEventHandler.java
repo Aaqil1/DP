@@ -70,6 +70,8 @@ public class CslAbfConfigEventHandler implements CslHandler {
 			createSubeventsForDebitCalc(debitRates, cslEventToBeProcessed, sortDataEventList, financialRates);
 
 			createSubEventForCreditCalc(cslEventToBeProcessed, creditRates, sortDataEventList, financialRates);
+
+			createSubeventsForShortSaleProceedCalc(cslEventToBeProcessed, creditRates, sortDataEventList, financialRates);
 			
 		}
 	
@@ -87,10 +89,18 @@ public class CslAbfConfigEventHandler implements CslHandler {
 	private void createSubeventsForDebitCalc(List<FinancingRates> debitRates, DataEvent cslEventToBeProcessed,
 			List<DataEvent> sortDataEventList, List<FinancingRates> financialRates) {
 
-		Predicate<Integer> predicate = finRate -> (Constants.GRADE_ID != finRate);
+		Predicate<Integer> predicate = finRate -> (Constants.GRADE_ID != finRate && Constants.SHORT_SALE_PROCEED_GRADE_ID != finRate);
 		createSubEvents(cslEventToBeProcessed, financialRates, predicate, debitRates, sortDataEventList,
 				Constants.ABF_DEBIT);
 
+	}
+
+	private void createSubeventsForShortSaleProceedCalc(DataEvent cslEventToBeProcessed, List<FinancingRates> creditRates,
+											 List<DataEvent> sortDataEventList, List<FinancingRates> financialRates) {
+
+		Predicate<Integer> predicate = finRate -> (Constants.SHORT_SALE_PROCEED_GRADE_ID == finRate);
+		createSubEvents(cslEventToBeProcessed, financialRates, predicate, creditRates, sortDataEventList,
+				Constants.SHORT_SALE_PROCEED);
 	}
 
 	private void createSubEvents(DataEvent cslEventToBeProcessed, List<FinancingRates> financialRates,
