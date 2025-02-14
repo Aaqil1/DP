@@ -96,4 +96,7 @@ public final class Constants {
 	public static final String RATE = "rate";
 	public static final String FX_RATE_DATE = "rateDate";
 	public static final String FX_IS_INVERSE_QUOTED = "isInverseQuoted";
+	public static final String SHORT_SALE_PROCEED = "Short_Sale_calculator";
+	public static final String CFE = "CFE";
+	public static final int SHORT_SALE_PROCEED_GRADE_ID = 19;
 }
