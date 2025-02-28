@@ -18,4 +18,5 @@ public interface DataPublisherConstants {
 	String EXCLUDE_HEADER_FILE_C01_ETF = "C01_ETF_components2";
 	String JSON_BUSINESS_DATE = "businessDate";
 	String JSON_FILE_SEQ = "seqNbr";
+	String DB_STATUS_DESCRIPTION = "Valid record found as required fields are Present";
 }

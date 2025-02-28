@@ -8,6 +8,7 @@ import org.springframework.context.ApplicationContextAware;
 import org.springframework.stereotype.Component;
 
 import com.cantor.cfsecured.datahub.scheduler.FileReaderScheduler;
+import com.cantor.cfsecured.datahub.scheduler.JsonFileReader;
 
 
 @Component
@@ -28,6 +29,10 @@ public class DataReaderRuleFactory implements ApplicationContextAware {
 	@Qualifier("dataBaseReader")
 	private IDataReader dataBaseReader;
 	
+	@Autowired
+	@Qualifier("jsonFileReader")
+	private IDataReader jsonFileReader;
+	
 	@Override
 	public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
 		this.applicationContext = applicationContext;
@@ -44,7 +49,10 @@ public class DataReaderRuleFactory implements ApplicationContextAware {
 		} else if("XML".equals(nType)) {
 			fixXmlReader = (FixXmlReader)applicationContext.getBean("fixXmlReader");
 			return fixXmlReader;
-		} else if("".equals(nType)) {
+		} else if("JSON".equals(nType)) {
+			jsonFileReader = (JsonFileReader)applicationContext.getBean("jsonFileReader");
+			return jsonFileReader;
+		}else if("".equals(nType)) {
 			dataBaseReader = (DataBaseReader)applicationContext.getBean("dataBaseReader");
 			return dataBaseReader;
 		}

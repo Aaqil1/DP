@@ -36,6 +36,12 @@ public interface FileProcessingService {
 	Path getDestinationDirPath(String sourceDir, String newFolderName);
 
 	DataEventTask populateTemplateEventTask(Integer eventId, String jsonMsg, String status, String statusDescription);
+
+	String[] getBusinessDateFromFileName(String fileName, String fileNamePrefix);
+
+	DataEvent createDataEvent(File latestFile, DataTemplate dataTemplate, String[] dateTimeArr);
+
+	DataEventTask createDataEventTask(Integer eventId, String jsonMsg, String status, String statusDescription);
 	
 	
 }

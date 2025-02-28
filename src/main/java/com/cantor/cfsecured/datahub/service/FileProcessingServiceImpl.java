@@ -336,7 +336,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		}
 	}
 
-	private DataEvent createDataEvent(File latestFile, DataTemplate dataTemplate, String[] dateTimeArr) {
+	@Override
+	public DataEvent createDataEvent(File latestFile, DataTemplate dataTemplate, String[] dateTimeArr) {
 		DataEvent dataEvent = new DataEvent();
 		dataEvent.setTemplateId(dataTemplate.getTemplateId());
 		dataEvent.setFileName(latestFile.getName());
@@ -635,7 +636,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		return dataEventTask;
 	}
 
-	private DataEventTask createDataEventTask(Integer eventId, String jsonMsg, String status,
+	@Override
+	public DataEventTask createDataEventTask(Integer eventId, String jsonMsg, String status,
 			String statusDescription) {
 		DataEventTask dataEventTask = new DataEventTask();
 		dataEventTask.setEventId(eventId);
@@ -720,7 +722,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		return new java.sql.Date(cal.getTimeInMillis());
 	}
 
-	private String[] getBusinessDateFromFileName(String fileName, String fileNamePrefix) {
+	@Override
+	public String[] getBusinessDateFromFileName(String fileName, String fileNamePrefix) {
 		String dateTimeString;
 		String[] dateTimeArr= {};
 		try {
