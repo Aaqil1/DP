@@ -18,13 +18,8 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.StreamSupport;
 
-import com.cantor.cfsecured.datahub.model.*;
-import com.cantor.cfsecured.datahub.utils.DateUtils;
-import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
 import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -35,14 +30,16 @@ import org.springframework.util.StringUtils;
 
 import com.cantor.cfsecured.datahub.constants.Constants;
 import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
-import com.cantor.cfsecured.datahub.dao.DataEventRepository;
-import com.cantor.cfsecured.datahub.dao.DataEventTaskRepository;
 import com.cantor.cfsecured.datahub.dao.TemplateFieldsRepository;
 import com.cantor.cfsecured.datahub.model.DataEvent;
 import com.cantor.cfsecured.datahub.model.DataEventTask;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
+import com.cantor.cfsecured.datahub.model.DataTemplateProperties;
 import com.cantor.cfsecured.datahub.model.ETFClassification;
 import com.cantor.cfsecured.datahub.model.TemplateFields;
+import com.cantor.cfsecured.datahub.utils.DateUtils;
+import com.cantor.cfsecured.datahub.utils.FileUtils;
+import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
 import com.opencsv.CSVParser;
 import com.opencsv.CSVParserBuilder;
 import com.opencsv.CSVReader;
@@ -71,25 +68,33 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	
 	private Integer publishedTaskId ;
 
-	@Autowired
 	private TemplateFieldsRepository templateFieldsRepository;
+	
+	private DataEventService dataEventService;
 
-	@Autowired
-	private DataEventRepository dataEventRepository;
-
-	@Autowired
-	private DataEventTaskRepository dataEventTaskRepository;
-
-	@Autowired
 	private KafkaPublisherService kafkaPublisherService;
 
-	@Autowired
 	private ETFSecuritiesService etfSecuritiesService;
 	
-	@Autowired
 	private LoggingService loggingService;
+	
+	private DataEventTaskService dataEventTaskService;
 
 	private Integer recordCount = 0;	
+	
+	@Autowired
+	public FileProcessingServiceImpl( TemplateFieldsRepository templateFieldsRepository,
+			DataEventService dataEventService, KafkaPublisherService kafkaPublisherService,
+			ETFSecuritiesService etfSecuritiesService,	LoggingService loggingService,
+			DataEventTaskService dataEventTaskService){
+		
+		this.templateFieldsRepository = templateFieldsRepository;
+		this.dataEventService = dataEventService;
+		this. kafkaPublisherService = kafkaPublisherService;
+		this.etfSecuritiesService = etfSecuritiesService;
+		this. loggingService = loggingService;
+		this. dataEventTaskService = dataEventTaskService;
+	}
 	
 	@Override
 	public File getLatestFile(String sharedFolderLocation, String fileName) throws URISyntaxException {		
@@ -138,10 +143,12 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		long startTime = System.currentTimeMillis();
 		long endTime = 0;
 		
-		String[] dateTimeArr = getBusinessDateFromFileName(latestFile.getName(),dataTemplate.getSourceName());
+		String[] dateTimeArr = FileUtils.getBusinessDateFromFileName(latestFile.getName(),dataTemplate.getSourceName());
 		
-		DataEvent dataEvent = createDataEvent(latestFile, dataTemplate, dateTimeArr);
-		DataEvent persistedObj = save(dataEvent);
+		DataEvent dataEvent = dataEventService.createDataEvent(latestFile, dataTemplate);
+		setBusinessDateAndEventType(dataEvent, dateTimeArr, dataTemplate.getFrequencyOverride());
+		
+		DataEvent persistedObj = dataEventService.save(dataEvent);
 		
 		List<DataEventTask> dataEventTaskList = new ArrayList<DataEventTask>();
 		
@@ -182,7 +189,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				dataEvent.setStatus(status);
 				dataEvent.setStatusDescription(statusDescription);
 				dataEvent.setTimeTotal(endTime - startTime);
-				save(dataEvent);
+				dataEventService.save(dataEvent);
 				return;
 
 			} else if (isEtfFile) {
@@ -194,7 +201,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				dataEvent.setStatus(status);
 				dataEvent.setStatusDescription(statusDescription);
 				dataEvent.setTimeTotal(endTime - startTime);
-				save(dataEvent);
+				dataEventService.save(dataEvent);
 			}
 			int index = latestFile.getName().lastIndexOf('.');
 			boolean isValidFileExt = dataTemplate.getSourceType()
@@ -227,7 +234,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 							 dataEventTaskList,  templateFields, fileSeq);
 				}
 				log.info(" {} Number of records are read in the {} file , ",(counter-1), latestFile.getName());
-				Iterable<DataEventTask> dataEventTaskListInserted =  dataEventTaskRepository.saveAll(dataEventTaskList);
+				Iterable<DataEventTask> dataEventTaskListInserted =  dataEventTaskService.saveTasks(dataEventTaskList);
 				log.info(" Publishing the file content to  KAFKA after file reading for {} ",(System.currentTimeMillis()- startTime));
 				
 				if( !Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())
@@ -266,7 +273,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				endTime = System.currentTimeMillis();
 				dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
 				dataEvent.setTimeTotal(endTime - startTime);
-				save(dataEvent);
+				dataEventService.save(dataEvent);
 				
 				fileReadingSuccessful = true;
 
@@ -279,7 +286,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
 				dataEvent.setStatus(DataPublisherConstants.DB_STATUS_FAILED);
 				dataEvent.setTimeTotal(endTime - startTime);
-				save(dataEvent);
+				dataEventService.save(dataEvent);
 				if (isValidFileExt) {
 					errorReadingFile = true;
 
@@ -301,7 +308,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			endTime = System.currentTimeMillis();
 			dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
 			dataEvent.setTimeTotal(endTime - startTime);
-			save(dataEvent);
+			dataEventService.save(dataEvent);
 			e.printStackTrace();
 
 		} finally {
@@ -314,7 +321,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 			}
 			
 			if(!publishingSuccessful  && !Constants.DB_PROTOCOL.equals(dataTemplate.getDistributionType())) {
-				dataEventTaskRepository.updateDataEventTask(Constants.FAILED, Constants.TASK_PUBLISHER_ERROR,
+				dataEventTaskService.updateDataEventTask(Constants.FAILED, Constants.TASK_PUBLISHER_ERROR,
 						publishedTaskId , Constants.PUBLISHED);
 				log.info("Marking tasks as failed as the kafka publishing failed ");
 				
@@ -336,22 +343,6 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		}
 	}
 
-	@Override
-	public DataEvent createDataEvent(File latestFile, DataTemplate dataTemplate, String[] dateTimeArr) {
-		DataEvent dataEvent = new DataEvent();
-		dataEvent.setTemplateId(dataTemplate.getTemplateId());
-		dataEvent.setFileName(latestFile.getName());
-		dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PROCESSING);
-		dataEvent.setStatusDescription("File reading is in progress for fileName " + latestFile.getName()
-				+ " and TemplatedId " + dataTemplate.getTemplateId());
-		//dataEvent.setBusinessDate(new java.sql.Date(System.currentTimeMillis()));
-		dataEvent.setCreationTime(new Date(System.currentTimeMillis()));
-		dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
-		dataEvent.setLastModifiedBy("SYSTEM");
-		setBusinessDateAndEventType(dataEvent, dateTimeArr, dataTemplate.getFrequencyOverride());
-		
-		return  dataEvent;
-	}
 
 
 	private Integer readETFFile(DataTemplate dataTemplate,
@@ -396,8 +387,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				statusDescription = "Invalid record found as required fields are missing ";
 			}
 
-			DataEventTask dataEventTask = createDataEventTask(persistedObj.getEventId(), jsonMsg, status,
-					statusDescription);
+			DataEventTask dataEventTask = dataEventTaskService.
+					createDataEventTask(persistedObj.getEventId(), jsonMsg, status, statusDescription);
 			dataEventTaskList.add(dataEventTask);
 			
 		}
@@ -465,7 +456,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 				statusDescription = "Invalid record found as required fields are missing ";
 			}
 
-			DataEventTask dataEventTask = createDataEventTask(persistedObj.getEventId(), jsonMsg, status,
+			DataEventTask dataEventTask = dataEventTaskService.createDataEventTask(persistedObj.getEventId(), jsonMsg, status,
 							statusDescription);
 			dataEventTaskList.add(dataEventTask);
 			
@@ -515,7 +506,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 
 	@Override
 	public boolean isFileAlreadyProcessed(Integer templateId, String fileName) {
-		List<DataEvent> dataEvents = dataEventRepository.getFileProcessingStatus(templateId, fileName);
+		List<DataEvent> dataEvents = dataEventService.getEventProcessingStatus(templateId, fileName);
 		boolean isGettingProcessed = false;
 		for (DataEvent dataEvent : dataEvents) {
 			String status = dataEvent.getStatus();
@@ -530,7 +521,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 	
 	@Override
 	public boolean isFileProcessingCompleted(Integer templateId, String fileName) {
-		List<DataEvent> dataEvents = dataEventRepository.getFileProcessingStatus(templateId, fileName);
+		List<DataEvent> dataEvents = dataEventService.getEventProcessingStatus(templateId, fileName);
 		boolean isGettingProcessed = false;
 		for (DataEvent dataEvent : dataEvents) {
 			String status = dataEvent.getStatus();
@@ -542,11 +533,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		return isGettingProcessed;
 	}
 
-	@Override
-	public DataEvent save(DataEvent dataEvent) {
-		DataEvent persistedObj = dataEventRepository.save(dataEvent);
-		return persistedObj;
-	}
+
 
 	@Override
 	public boolean isValidFileFormat(String[] headers, List<TemplateFields> templateFields) {	
@@ -628,27 +615,8 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		return isValidRecord;
 	}
 
-	@Override
-	public DataEventTask populateTemplateEventTask(Integer eventId, String jsonMsg, String status,
-			String statusDescription) {
-		DataEventTask dataEventTask = createDataEventTask(eventId, jsonMsg, status, statusDescription);
-		dataEventTaskRepository.save(dataEventTask);
-		return dataEventTask;
-	}
 
-	@Override
-	public DataEventTask createDataEventTask(Integer eventId, String jsonMsg, String status,
-			String statusDescription) {
-		DataEventTask dataEventTask = new DataEventTask();
-		dataEventTask.setEventId(eventId);
-		dataEventTask.setJsonMsg(jsonMsg);
-		dataEventTask.setStatus(status);
-		dataEventTask.setStatusDescription(statusDescription);
-		dataEventTask.setCreationTime(new Date(System.currentTimeMillis()));
-		dataEventTask.setLastModifiedTime(new Date(System.currentTimeMillis()));
-		dataEventTask.setLastModifiedBy("SYSTEM");
-		return dataEventTask;
-	}
+
 
 	@Override
 	public void deleteFile(File latestFile) {
@@ -722,35 +690,7 @@ public class FileProcessingServiceImpl implements FileProcessingService {
 		return new java.sql.Date(cal.getTimeInMillis());
 	}
 
-	@Override
-	public String[] getBusinessDateFromFileName(String fileName, String fileNamePrefix) {
-		String dateTimeString;
-		String[] dateTimeArr= {};
-		try {
-			dateTimeString = fileName.substring(fileNamePrefix.length()+1, fileName.indexOf("."));
-			dateTimeArr = dateTimeString.split("_");
-			return dateTimeArr;
-		}catch(Exception e) {
-			Pattern pattern = Pattern.compile(fileNamePrefix);
-	        
-	        Matcher matcher = pattern.matcher(fileName);
-	        
-	        if(matcher.find()) {
-	            dateTimeString=matcher.group(2);
-	            dateTimeArr = dateTimeString.split("_");
-	            return dateTimeArr;
-	        }else {
-	        	try {
-	        		throw new Exception("Issue in getting business date via pattern template");
-	        	}catch(Exception ex) {
-	        		log.error(ex.getMessage());
-	        		return dateTimeArr;
-	        	}
-	        	
-	        }
-	      
-		}
-	}
+
 	
 	private boolean isValidEtfLine(String[] nextline, Iterable<ETFClassification> etfClassifications) {
 

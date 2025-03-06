@@ -33,11 +33,11 @@ public class DataEventTaskServiceImpl implements DataEventTaskService {
 	}
 
 
-	public DataEventTask createDataEventTask(String text, Integer eventId, String status) {
+	public DataEventTask createDataEventTask(String jsonMsg, Integer eventId, String status) {
 
 		DataEventTask task = new DataEventTask();
 		task.setEventId(eventId);
-		task.setJsonMsg(text);
+		task.setJsonMsg(jsonMsg);
 		task.setStatus(status);
 		task.setStatusDescription(status);
 		task.setLastModifiedBy(Constants.SYSTEM);
@@ -47,5 +47,25 @@ public class DataEventTaskServiceImpl implements DataEventTaskService {
 		return save(task);
 	}
 	
+	public DataEventTask createDataEventTask(Integer eventId, String jsonMsg, String status,
+			String statusDescription) {
+		DataEventTask dataEventTask = createDataEventTask(jsonMsg, eventId, status);
+		dataEventTask.setStatusDescription(statusDescription);
+	
+		return dataEventTask;
+	}
+	
+	
+	@Override
+	public Iterable<DataEventTask> saveTasks(List<DataEventTask> tasks) {
+		return dataEventTaskRepository.saveAll(tasks);
+	}
+
+	@Override
+	public DataEventTask updateDataEventTask(String newStatus, String statusMessage, Integer taskId,
+			String currentStatus) {
+		// TODO Auto-generated method stub
+		return dataEventTaskRepository.updateDataEventTask(newStatus, statusMessage, taskId, currentStatus);
+	}
 
 }

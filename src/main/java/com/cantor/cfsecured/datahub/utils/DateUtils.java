@@ -8,13 +8,15 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.temporal.ChronoUnit;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import org.apache.commons.lang3.StringUtils;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class DateUtils {
 	
 	public static final String YYYY_MM_DD = "yyyyMMdd";
@@ -167,5 +169,14 @@ public class DateUtils {
 		return localDate;
 
 	}
+	
+	public static java.sql.Date getBusinessDate(String dateString) {
+		Calendar cal = Calendar.getInstance();
+		cal.set(Integer.parseInt(dateString.substring(0, 4)), Integer.parseInt(dateString.substring(4, 6)) - 1,
+				Integer.parseInt(dateString.substring(6)));
+		log.debug("business Date {}", new java.sql.Date(cal.getTimeInMillis()));
+		return new java.sql.Date(cal.getTimeInMillis());
+	}
+
 
 }

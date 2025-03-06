@@ -6,7 +6,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Date;
@@ -16,14 +15,17 @@ import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
-import com.cantor.cfsecured.datahub.dao.DataEventTaskRepository;
 import com.cantor.cfsecured.datahub.model.DataEvent;
 import com.cantor.cfsecured.datahub.model.DataEventTask;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
-import com.cantor.cfsecured.datahub.service.FileProcessingService;
+import com.cantor.cfsecured.datahub.service.DataEventService;
+import com.cantor.cfsecured.datahub.service.DataEventTaskService;
 import com.cantor.cfsecured.datahub.service.IDataReader;
+import com.cantor.cfsecured.datahub.utils.DateUtils;
+import com.cantor.cfsecured.datahub.utils.FileUtils;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -33,43 +35,38 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class JsonFileReader extends IDataReader{
 	
-	private DataEventTaskRepository dataEventTaskRepository;
+	private DataEventTaskService dataEventTaskService;
 	
-	private FileProcessingService fileProcessingService;
+	private DataEventService dataEventService;
 	
 	public static final String ARCHIVE_PATH = "archive";
 	public static final String ERROR_PATH = "error";
 	
 	@Autowired
-	public JsonFileReader(DataEventTaskRepository dataEventTaskRepository,
-			FileProcessingService fileProcessingService) {
-		this.dataEventTaskRepository = dataEventTaskRepository;
-		this.fileProcessingService = fileProcessingService;
+	public JsonFileReader(DataEventTaskService dataEventTaskService,
+			DataEventService dataEventService) {
+		this.dataEventTaskService = dataEventTaskService;
+		this.dataEventService = dataEventService;
 	}
 	
 	@Override
 	public void processFile(DataTemplate dataTemplate, File latestFile) {
 		
-		String[] dateTimeArr = fileProcessingService.getBusinessDateFromFileName(latestFile.getName(),dataTemplate.getSourceName());
+		String[] dateTimeArr = FileUtils.getBusinessDateFromFileName(latestFile.getName(),dataTemplate.getSourceName());
 		String status = null;
 		String statusDescription = null;
 		Integer counter = 0;
 		long startTime = System.currentTimeMillis();
 		long endTime = 0;
 		
-		File archiveFolder = new File(dataTemplate.getSourcePath() + File.separator + ARCHIVE_PATH);
-
-		if (!archiveFolder.exists()) {
-			archiveFolder.mkdirs();
-		}
+		DataEvent dataEvent = dataEventService.createDataEvent(latestFile, dataTemplate);
+		setBusinessDateAndEventType(dataEvent, dateTimeArr, dataTemplate.getFrequencyOverride());
 		
-		DataEvent dataEvent = fileProcessingService.createDataEvent(latestFile, dataTemplate, dateTimeArr);
-		DataEvent persistedObj = fileProcessingService.save(dataEvent);
-		log.info("****** Data Event Created. Event ID : {} **********************",persistedObj.getEventId());
+		DataEvent persistedObj = dataEventService.save(dataEvent);
 		
 		try {
 			
-		Path targetPath = getDestinationDirPath(dataTemplate.getSourcePath(), ARCHIVE_PATH);
+		Path targetPath = FileUtils.getDestinationDirPath(dataTemplate.getSourcePath(), ARCHIVE_PATH);
 		
 		BufferedReader reader = new BufferedReader(new FileReader(latestFile));
 		String line = reader.readLine();
@@ -84,7 +81,7 @@ public class JsonFileReader extends IDataReader{
 				statusDescription = DataPublisherConstants.DB_STATUS_DESCRIPTION;
 				JSONObject jsonObj = new JSONObject(line);
 				jsonObj.put(DataPublisherConstants.JSON_TEMPLATE_ID, dataTemplate.getTemplateId());
-				DataEventTask dataEventTask = fileProcessingService.createDataEventTask(persistedObj.getEventId(), jsonObj.toString(), status,
+				DataEventTask dataEventTask = dataEventTaskService.createDataEventTask(persistedObj.getEventId(), jsonObj.toString(), status,
 						statusDescription);
 				dataEventTaskList.add(dataEventTask);
 
@@ -96,7 +93,7 @@ public class JsonFileReader extends IDataReader{
 			}
 
 		}
-		dataEventTaskRepository.saveAll(dataEventTaskList);
+		dataEventTaskService.saveTasks(dataEventTaskList);
 		reader.close();
 
 		dataEvent.setStatusDescription(
@@ -106,32 +103,38 @@ public class JsonFileReader extends IDataReader{
 		endTime = System.currentTimeMillis();
 		dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
 		dataEvent.setTimeTotal(endTime - startTime);
-		fileProcessingService.save(dataEvent);
+		dataEventService.save(dataEvent);
 		
-		Files.move(latestFile.toPath(), targetPath, StandardCopyOption.REPLACE_EXISTING);
+		FileUtils.moveFile(latestFile.getAbsoluteFile(), targetPath);
+		FileUtils.deleteFile(latestFile.getAbsoluteFile());
 		log.info("File {} has been moved to archive ", latestFile.getName());
 
 		
 		} catch (IOException e) {
-			// TODO Auto-generated catch block
+			log.error("Error reading the file ... {}",latestFile );
 			e.printStackTrace();
 		}
 	}
 	
-	public Path getDestinationDirPath(String sourceDir, String newFolderName) {
-		Path dbSrcPath = Paths.get(sourceDir);
-		log.info("source path  {} New Folder name {}", dbSrcPath.toString(), newFolderName);
-		Path path = Paths.get(dbSrcPath.toUri());
-		Path newDestination = Paths.get(path.toString() + File.separator + newFolderName);
-		if (!Files.exists(newDestination)) {
-			try {
-				newDestination = Files.createDirectories(newDestination);
-			} catch (IOException e) {
-				log.error("Error while creating the Driectory {} under sourcePath {}", newFolderName, sourceDir);
-				e.printStackTrace();
+	private void setBusinessDateAndEventType(DataEvent dataEvent, String[] dateTimeArr, String frequencyOverride) {
+		
+		dataEvent.setBusinessDate(DateUtils.getBusinessDate(dateTimeArr[0]));
+		if (StringUtils.hasText(frequencyOverride)) {
+			// need to override the freq irrespective of the filename
+			dataEvent.setEventType(frequencyOverride.trim());
+		} else {
+			if(dateTimeArr.length > 1) {
+				//below if condition is added to handle Risk_Price files to mark them as EOD.
+				if(DataPublisherConstants.RISK_PRICE_TIME_PART_LENGTH <= dateTimeArr[1].length()) {
+					dataEvent.setEventType(DataPublisherConstants.EVENT_TYPE_EOD);
+				} else {
+					dataEvent.setEventType(DataPublisherConstants.EVENT_TYPE_INTRA);
+				}
+			} else {
+				dataEvent.setEventType(DataPublisherConstants.EVENT_TYPE_EOD);
 			}
 		}
-		return newDestination;
 	}
+	
 	
 }

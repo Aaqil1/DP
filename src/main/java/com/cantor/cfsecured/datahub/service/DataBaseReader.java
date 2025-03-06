@@ -46,7 +46,7 @@ public class DataBaseReader extends IDataReader {
 
 	private DataTemplateRepository dataTemplateRepository;
 
-	private FileProcessingService fileProcessingService;
+	private DataEventTaskService dataEventTaskService;
 
 	private KafkaPublisherService kafkaPublisherService;
 	
@@ -70,13 +70,13 @@ public class DataBaseReader extends IDataReader {
 	public DataBaseReader(CSLDataSourceRepository cslDataSourceRepository,
 			DataEventRepository dataEventRepository,
 			DataTemplateRepository dataTemplateRepository,
-			FileProcessingService fileProcessingService,
+			DataEventTaskService dataEventTaskService,
 			KafkaPublisherService kafkaPublisherService) {
 		
 		this.cslDataSourceRepository = cslDataSourceRepository;
 		this.dataEventRepository = dataEventRepository;
 		this.dataTemplateRepository = dataTemplateRepository;
-		this.fileProcessingService = fileProcessingService;
+		this.dataEventTaskService = dataEventTaskService;
 		this.kafkaPublisherService = kafkaPublisherService;
 		
 		
@@ -263,7 +263,7 @@ public class DataBaseReader extends IDataReader {
 	}
 
 	private void publishMessage(Producer<String, String> producer, JSONObject json, DataEvent dataEvent, DataTemplate dataTemplate) {
-		DataEventTask dataEventTask = this.fileProcessingService.populateTemplateEventTask(dataEvent.getEventId(),
+		DataEventTask dataEventTask = dataEventTaskService.createDataEventTask(dataEvent.getEventId(),
 				json.toString(), DataPublisherConstants.DB_STATUS_PUBLISHED, "Publishing DB record");
 		// set task id before publishing
 		json.put(DataPublisherConstants.JSON_TASK_ID, String.valueOf(dataEventTask.getTaskId()));

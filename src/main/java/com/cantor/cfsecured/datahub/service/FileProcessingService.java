@@ -7,9 +7,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.cantor.cfsecured.datahub.model.DataTemplate;
-import com.cantor.cfsecured.datahub.model.DataEvent;
 import com.cantor.cfsecured.datahub.model.DataEventTask;
+import com.cantor.cfsecured.datahub.model.DataTemplate;
 import com.cantor.cfsecured.datahub.model.TemplateFields;
 
 @Service
@@ -31,17 +30,6 @@ public interface FileProcessingService {
 	
 	void deleteFile(File latestFile);
 	
-	DataEvent save(DataEvent fileDescriptor);
-	
 	Path getDestinationDirPath(String sourceDir, String newFolderName);
-
-	DataEventTask populateTemplateEventTask(Integer eventId, String jsonMsg, String status, String statusDescription);
-
-	String[] getBusinessDateFromFileName(String fileName, String fileNamePrefix);
-
-	DataEvent createDataEvent(File latestFile, DataTemplate dataTemplate, String[] dateTimeArr);
-
-	DataEventTask createDataEventTask(Integer eventId, String jsonMsg, String status, String statusDescription);
-	
 	
 }
