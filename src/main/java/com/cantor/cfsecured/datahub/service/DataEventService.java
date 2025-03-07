@@ -1,5 +1,6 @@
 package com.cantor.cfsecured.datahub.service;
 
+import java.io.File;
 import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
@@ -13,6 +14,9 @@ import lombok.NonNull;
 
 @Service
 public interface DataEventService {
+	
+	DataEvent createDataEvent(File latestFile, DataTemplate dataTemplate);
+	
 	DataEvent createDataEvent(@NonNull String templateName, @NonNull LocalDate businessDate, String eventType, String params);
 
 	DataEvent createCslDataEvent(@NonNull String templateName, @NonNull LocalDate businessDate, String eventType,
@@ -37,4 +41,9 @@ public interface DataEventService {
 	boolean checkIfProcessingForValidDate(Date date) ;
 	
 	List<DataEvent> getCslDataGroupPendingEventsByTemplateStatus(String status, List<Integer> templateIds);
+	
+	DataEvent save(DataEvent event);
+	
+	List<DataEvent> getEventProcessingStatus(Integer templateId, String fileName);
+	
 }

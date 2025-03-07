@@ -1,5 +1,6 @@
 package com.cantor.cfsecured.datahub.service;
 
+import java.io.File;
 import java.sql.Date;
 import java.time.LocalDate;
 import java.util.List;
@@ -31,6 +32,25 @@ public class DataEventServiceImpl implements DataEventService {
 	
 	
 	public static final String DATE_FORMAT_CALENDAR = "yyyy-MM-dd";
+	
+	
+	
+	@Override
+	public DataEvent createDataEvent(File latestFile, DataTemplate dataTemplate) {
+		DataEvent dataEvent = new DataEvent();
+		dataEvent.setTemplateId(dataTemplate.getTemplateId());
+		dataEvent.setFileName(latestFile.getName());
+		dataEvent.setStatus(DataPublisherConstants.DB_STATUS_PROCESSING);
+		dataEvent.setStatusDescription("File reading is in progress for fileName " + latestFile.getName()
+				+ " and TemplatedId " + dataTemplate.getTemplateId());
+		//dataEvent.setBusinessDate(new java.sql.Date(System.currentTimeMillis()));
+		dataEvent.setCreationTime(new Date(System.currentTimeMillis()));
+		dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
+		dataEvent.setLastModifiedBy("SYSTEM");
+			
+		return  dataEvent;
+	}
+
 
 	@Override
 	public DataEvent createDataEvent(@NonNull String templateName,
@@ -151,6 +171,22 @@ public class DataEventServiceImpl implements DataEventService {
 	public List<DataEvent> getCslDataGroupPendingEventsByTemplateStatus(String status, List<Integer> templateIds) {
 		// TODO Auto-generated method stub
 		return dataEventRepository.getCslDataGroupPendingEventsByTemplateStatus(status, templateIds);
+	}
+
+
+	@Override
+	public DataEvent save(DataEvent event) {
+		// TODO Auto-generated method stub
+		return dataEventRepository.save(event);
+		
+	}
+
+
+	@Override
+	public List<DataEvent> getEventProcessingStatus(Integer templateId, String fileName) {
+		// TODO Auto-generated method stub
+		return dataEventRepository.getFileProcessingStatus( templateId,  fileName);
+		
 	}
 
 

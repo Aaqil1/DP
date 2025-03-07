@@ -16,4 +16,11 @@ public interface DataEventTaskService {
 	DataEventTask save(DataEventTask task);
 	
 	DataEventTask createDataEventTask(String text, Integer eventId, String status);
+	
+	DataEventTask createDataEventTask(Integer eventId, String jsonMsg, String status,
+			String statusDescription);
+	
+	Iterable<DataEventTask> saveTasks(List<DataEventTask> tasks);
+	
+	DataEventTask  updateDataEventTask (String newStatus, String statusMessage, Integer taskId, String currentStatus);
 }

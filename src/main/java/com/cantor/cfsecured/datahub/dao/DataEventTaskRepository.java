@@ -25,6 +25,6 @@ public interface DataEventTaskRepository extends CrudRepository<DataEventTask, I
 	
 	
 	@Query(nativeQuery=true, value =" UPDATE DataEventTask SET status= ?1 , statusDescription = ?2 "
-			+ " WHERE status= ?3 and taskId > ?4 ")
-	void  updateDataEventTask (String newStatus, String statusMessage, Integer taskId, String currentStatuss);
+			+ " WHERE status= ?4 and taskId = ?3 ")
+	DataEventTask  updateDataEventTask (String newStatus, String statusMessage, Integer taskId, String currentStatus);
 }
