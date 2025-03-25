@@ -25,6 +25,7 @@ public class CompleteProcessor implements PostProcessor{
 		try {
 	
 			String fileName = template.getTemplateName() + "_"
+					+ (event.getParams() != null && event.getParams().contains(Constants.ENTITY_CFE) ? Constants.CFE + "_" : "")
 					+ DateUtils.getFormattedDateString(event.getBusinessDate(), DateUtils.YYYY_MM_DD)
 					+ Constants.DONE_EXT;
 			
@@ -37,7 +38,7 @@ public class CompleteProcessor implements PostProcessor{
 			log.info( "is {} file created ? {}", file.getName(), isFileCreated);
 				
 		}catch (Exception e) {
-			log.info(" Error in post process {}", e);
+			log.error(" Error in post process  {}", e.getMessage());
 			e.printStackTrace();
 		}
 	}
