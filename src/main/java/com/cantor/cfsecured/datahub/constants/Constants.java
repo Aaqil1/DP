@@ -99,4 +99,5 @@ public final class Constants {
 	public static final String SHORT_SALE_PROCEED = "Short_Sale_calculator";
 	public static final String CFE = "CFE";
 	public static final int SHORT_SALE_PROCEED_GRADE_ID = 19;
+	public static final String ENTITY_CFE = "\"entity\":\"CFE\"";
 }
