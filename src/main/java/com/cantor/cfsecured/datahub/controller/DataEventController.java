@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.util.CollectionUtils;
 
 import com.cantor.cfsecured.datahub.constants.Constants;
 import com.cantor.cfsecured.datahub.service.DataEventService;
@@ -222,5 +224,19 @@ public class DataEventController {
 		}
 		return "SUCCESS";
 	}
-	
+
+	@RequestMapping(value = "/trigger/createEvent", method = RequestMethod.POST, consumes = "application/json")
+	public String triggerDataEventforTemplateName(@RequestParam("BusinessDate") Date businessDate,
+												  @RequestParam("templateName") String templateName,
+												  @RequestBody Map<String,Object> paramMap) {
+		log.info("Event Creation - triggering  for {} templateName {}", businessDate, templateName);
+		String params = null;
+		if(!CollectionUtils.isEmpty(paramMap)){
+			params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
+		}
+
+		this.dataEventService.createDataEvent(templateName, businessDate.toLocalDate(), "EOD", params);
+		return "SUCCESS";
+
+	}
 }
