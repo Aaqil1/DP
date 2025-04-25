@@ -10,9 +10,12 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Hashtable;
+import java.util.Map;
 
 import javax.sql.DataSource;
 
+import lombok.Synchronized;
 import org.apache.kafka.clients.producer.Producer;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,7 +64,9 @@ public class DataBaseReader extends IDataReader {
 	
 	@Value("${datasource.idleTimeout}")
 	private int idleTimeout;
-	
+
+	private Map<String,DataSource> poolServersMap;
+	private Map<String,Integer> poolCountMap;
 
 	private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd");
 	
@@ -78,7 +83,9 @@ public class DataBaseReader extends IDataReader {
 		this.dataTemplateRepository = dataTemplateRepository;
 		this.dataEventTaskService = dataEventTaskService;
 		this.kafkaPublisherService = kafkaPublisherService;
-		
+		log.info("CSL DataBaseReader ConnectionPool constrctuor initialized!!!");
+		poolServersMap = new Hashtable<String,DataSource>();
+		poolCountMap = new Hashtable<String,Integer>();
 		
 	}
 
@@ -108,7 +115,6 @@ public class DataBaseReader extends IDataReader {
 
 			CSLDataSource cslDataSource = this.cslDataSourceRepository.findByName(dataTemplate.getSourceName());
 			CSLDataServer cslDataServer = cslDataSource.getSourceServer();
-			DataSource dataSource = this.createDataSource(cslDataServer);
 
 			log.info("datasource type {} run command {}", cslDataSource.getSourceType(), cslDataSource.getRunCommand());
 
@@ -120,7 +126,7 @@ public class DataBaseReader extends IDataReader {
 
 			try {
 				
-				conn = dataSource.getConnection();
+				conn = getConnection(cslDataServer);
 				
 				switch (cslDataSource.getSourceType()) {
 				case "sproc":
@@ -166,7 +172,7 @@ public class DataBaseReader extends IDataReader {
 				kafkaPublisherService.closeProducer(producer);
 				
 			}finally {
-				
+
 				if(rs != null ) {
 					rs.close();
 				}
@@ -174,12 +180,11 @@ public class DataBaseReader extends IDataReader {
 					callableStatement.close();
 				}
 				if( preparedStatement != null) {
-					preparedStatement = null;
+					preparedStatement.close();
 				}
-				
-				if(conn != null) {
-					conn.close();
-				}
+			
+
+				closeConnection(conn, cslDataServer.getServerName());
 			}
 
 			if (totalTasks > 0) {
@@ -271,20 +276,25 @@ public class DataBaseReader extends IDataReader {
 		this.kafkaPublisherService.sendMsgToKafka(producer, dataTemplate.getDistributionInfo(), json.toString());
 	}
 
+	@Synchronized
 	private DataSource createDataSource(CSLDataServer cslDataServer) {
-
-		HikariConfig config = new HikariConfig();
-		config.setJdbcUrl(cslDataServer.getServerURL());
-		config.setDriverClassName(cslDataServer.getDriverClassName());
-		String[] credentials = cslDataServer.getServerCredentials().split("/");
-		config.setUsername(credentials[0].trim());
-		config.setPassword(credentials[1].trim());
-	    config.setMinimumIdle(minimumIdle);
-	    config.setMaximumPoolSize(maximumPoolSize);
-		 config.setConnectionTimeout(connectionTimeout);
-		 config.setIdleTimeout(idleTimeout);
-		// config.setLeakDetectionThreshold(60000);
-		return new HikariDataSource(config);
+		DataSource ds = poolServersMap.get(cslDataServer.getServerName()) ;
+		if ( ds == null ) {
+			HikariConfig config = new HikariConfig();
+			String[] credentials=cslDataServer.getServerCredentials().split("/");
+			config.setJdbcUrl(cslDataServer.getServerURL());
+			config.setDriverClassName(cslDataServer.getDriverClassName());
+			config.setUsername(credentials[0].trim());
+			config.setPassword(credentials[1].trim());
+			config.setMinimumIdle(minimumIdle);
+			config.setMaximumPoolSize(maximumPoolSize);
+			config.setConnectionTimeout(connectionTimeout);
+			config.setIdleTimeout(idleTimeout);;
+			ds = new HikariDataSource(config);
+			poolServersMap.put(cslDataServer.getServerName(), ds);
+			poolCountMap.put(cslDataServer.getServerName(), 0) ;
+		}
+		return ds ;
 	}
 
 	private String getExceptionMessage(Throwable th, int maxLen) {
@@ -303,6 +313,36 @@ public class DataBaseReader extends IDataReader {
 			return str.substring(0, maxLen);
 		} else {
 			return str;
+		}
+	}
+
+	public Connection getConnection(CSLDataServer dataServer) {
+		Connection con = null ;
+		try {
+			DataSource ds = poolServersMap.get(dataServer.getServerName()) ;
+			if ( ds == null )
+				ds=this.createDataSource(dataServer) ;
+			int poolCountVal=poolCountMap.get(dataServer.getServerName());
+			poolCountMap.put(dataServer.getServerName(),++poolCountVal) ;
+			con = ds.getConnection() ;
+			log.info( "CSLConnectionPool_getConnection() Conneciton Pool Count: " + poolCountMap.get(dataServer.getServerName()));
+		}
+		catch(Exception ex ) {
+			log.info("Exception while getting connection {}", ex);
+		}
+		return con ;
+	}
+
+	public void closeConnection(Connection con, String dataServerName) {
+		try {
+			if (con != null )
+				con.close();
+			int poolCountVal  = poolCountMap.get(dataServerName) ;
+			poolCountMap.put(dataServerName, --poolCountVal) ;
+			log.info( "CslConnectionPool_closeConnection() Conneciton Pool Count: " + poolCountMap.get(dataServerName));
+		}
+		catch(Exception ex ) {
+			log.info("Exception while closing connection {}",ex);
 		}
 	}
 
