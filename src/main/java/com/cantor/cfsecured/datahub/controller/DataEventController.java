@@ -169,9 +169,10 @@ public class DataEventController {
 	
 	@RequestMapping(value = "/trigger/ticketfeecalculation", method = RequestMethod.GET)
 	public String triggerDailyJobforTicketfeeCalculation(@RequestParam("BusinessDate") Date businessDate,
-			@RequestParam(required = false) String accountNumber,@RequestParam(required = false) String entity) {
+			@RequestParam(required = false) String accountNumber,@RequestParam(required = false) String entity,
+			@RequestParam(required = false) boolean isMTd) {
 
-		log.info("Ticketfee - triggering ticketfee job for {}", businessDate);
+		log.info("Ticketfee - triggering ticketfee job for {}  with MTD flag as  {}", businessDate, isMTd);
 
 		if (StringUtils.isEmpty(accountNumber)) {
 			accountNumber = Constants.ALL;
@@ -185,7 +186,19 @@ public class DataEventController {
 		paramMap.put("accountNumber", accountNumber);
 		paramMap.put("entity", entity);
 		String params = ObjectMapperUtil.getUpdatedParamsJson(paramMap);
-		this.dataEventService.createDataEvent(Constants.TICKET_FEE_EOD, businessDate.toLocalDate(), "EOD", params);
+		
+        if (isMTd) {	
+			
+			LocalDate startDate =	businessDate.toLocalDate().withDayOfMonth(1);
+			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate, businessDate.toLocalDate());
+			dateRange.stream().forEach(date ->
+				this.dataEventService.createDataEvent(Constants.TICKET_FEE_EOD, date, Constants.EOD, params));
+			
+		}else {
+			this.dataEventService.createDataEvent(Constants.TICKET_FEE_EOD, businessDate.toLocalDate(), Constants.EOD, params);
+		}
+		
+		
 		return "SUCCESS";
 
 	}
@@ -196,7 +209,7 @@ public class DataEventController {
 									 @RequestParam(required = false) boolean isMTd,
 									 @RequestParam(required = false) String entity) {
 
-		log.info("ABF - triggering short-sale-proceed job for {}", businessDate);
+		log.info("ABF - triggering short-sale-proceed job for {} with MTD flag as  {}", businessDate, isMTd);
 
 		if(StringUtils.isEmpty(accountNumber)) {
 			accountNumber = Constants.ALL;
