@@ -14,6 +14,6 @@ import com.cantor.cfsecured.datahub.utils.SQLUtils;
 public interface FinancialRatesRepository extends CrudRepository<FinancingRates, Long>{
 	
 	@Query (nativeQuery=true, value = SQLUtils.GET_FINANCIAL_RATES_CONFIG_EOD)
-	 List<Object[]> getAbfConfigUpdateEOD(Date date);
+	 List<Object[]> getAbfConfigUpdateEOD(Date date, List<String> entity);
 
 }

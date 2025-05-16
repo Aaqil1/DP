@@ -19,4 +19,9 @@ public interface DataPublisherConstants {
 	String JSON_BUSINESS_DATE = "businessDate";
 	String JSON_FILE_SEQ = "seqNbr";
 	String DB_STATUS_DESCRIPTION = "Valid record found as required fields are Present";
+	String CFE = "CFE";
+	String CFSECURED = "CFSecured";
+	String CFCO = "CF&CO";
+	String ENTITY = "entity";
+	String ACCOUNT_NUMBER = "accountNumber";
 }
