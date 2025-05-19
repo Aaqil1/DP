@@ -1,10 +1,10 @@
 package com.cantor.cfsecured.datahub.service;
 
-import java.math.BigDecimal;
 import java.sql.Date;
-import java.sql.Timestamp;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -27,7 +27,12 @@ import com.cantor.cfsecured.datahub.model.DataEventDependency;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
 import com.cantor.cfsecured.datahub.utils.DateUtils;
 import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Component
 public class CslTicketfeeConfigEventHandler implements CslHandler {
 
@@ -52,9 +57,31 @@ public class CslTicketfeeConfigEventHandler implements CslHandler {
 	@Override
 	public DataEvent createSubType(List<DataEvent> dataEventList, DataTemplate template,
 			DataEvent cslEventToBeProcessed) {
+
+		//get entity from params
+		JsonObject jsonObject = JsonParser.parseString(cslEventToBeProcessed.getParams()).getAsJsonObject();
+		String accountNumber = jsonObject.has(DataPublisherConstants.ACCOUNT_NUMBER) ? jsonObject.get(DataPublisherConstants.ACCOUNT_NUMBER).getAsString() : null;
+		if(!Constants.ALL.equalsIgnoreCase(accountNumber)){
+			return null;
+		}
+		String entity = jsonObject.has(DataPublisherConstants.ENTITY) ? jsonObject.get(DataPublisherConstants.ENTITY).getAsString() : null;
+
+		List<String> entityList;
+
+		if (DataPublisherConstants.CFE.equalsIgnoreCase(entity)) {
+			entityList = Collections.singletonList(DataPublisherConstants.CFE);
+
+		} else {
+			entityList = Arrays.asList(DataPublisherConstants.CFSECURED, DataPublisherConstants.CFCO);
+
+		}
+
 		Comparator<DataEvent> eventAsc = (e1, e2) -> Integer.compare(e1.getEventId(), e2.getEventId());
 		List<DataEvent> sortDataEventList = dataEventList.stream().sorted(eventAsc).collect(Collectors.toList());
-		List<BillingRates> billingRates = getUpdatedBillingRates(cslEventToBeProcessed.getBusinessDate());
+
+
+		List<BillingRates> billingRates  = getUpdatedBillingRates(cslEventToBeProcessed.getBusinessDate(), entityList);
+        		
 		createEvents(cslEventToBeProcessed, billingRates, sortDataEventList);
 
 		return sortDataEventList.get(sortDataEventList.size() - 1);
@@ -65,18 +92,20 @@ public class CslTicketfeeConfigEventHandler implements CslHandler {
 		if (!billingRates.isEmpty()) {
 			Map<LocalDate, Set<String>> acctsbyDate = getAcctsByDate(billingRates);
 			LocalDate startDate = billingRates.get(0).getStartDate();
-			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate,
-					cslEventToBeProcessed.getBusinessDate().toLocalDate().minusDays(1));
-			dateRange.stream().forEach(date -> {
+	        List<LocalDate> dateRange = DateUtils.getWeekdaysBetween(startDate,cslEventToBeProcessed.getBusinessDate().toLocalDate().minusDays(1));
+	        dateRange.stream()
+	        .forEach(date -> {
 				Set<String> accounts = getAcctsfromEffectiveStartDates(date, acctsbyDate);
+				
 				createConfigEvents(accounts, date, sortDataEventList);
 			});
 		}
 
 	}
 
-	private List<BillingRates> getUpdatedBillingRates(Date businessDate) {
-		List<Object[]> objectRates = billingRatesRepository.getTicketfeeConfigUpdateEOD(businessDate);
+	private List<BillingRates> getUpdatedBillingRates(Date businessDate, List<String> entityList) {
+		log.info("CslTicketfeeConfigEventHandler: In getUpdatedBillingRates method with businessDate:{} and entityList: {}", businessDate, entityList);
+		List<Object[]> objectRates = billingRatesRepository.getTicketfeeConfigUpdateEOD(businessDate, entityList);
 		return objectRates.stream().map(object -> buildBillingRate(object)).collect(Collectors.toList());
 	}
 

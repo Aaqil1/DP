@@ -5,14 +5,14 @@ import java.sql.Date;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -29,8 +29,12 @@ import com.cantor.cfsecured.datahub.model.DataTemplate;
 import com.cantor.cfsecured.datahub.model.FinancingRates;
 import com.cantor.cfsecured.datahub.utils.DateUtils;
 import com.cantor.cfsecured.datahub.utils.ObjectMapperUtil;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Component
 public class CslAbfConfigEventHandler implements CslHandler {
 
@@ -57,14 +61,33 @@ public class CslAbfConfigEventHandler implements CslHandler {
 	@Override
 	public DataEvent createSubType(List<DataEvent> dataEventList, DataTemplate template,
 			DataEvent cslEventToBeProcessed) {
-		
+
+		//get entity from params
+		JsonObject jsonObject = JsonParser.parseString(cslEventToBeProcessed.getParams()).getAsJsonObject();
+		String accountNumber = jsonObject.has(DataPublisherConstants.ACCOUNT_NUMBER) ? jsonObject.get(DataPublisherConstants.ACCOUNT_NUMBER).getAsString() : null;
+		if(!Constants.ALL.equalsIgnoreCase(accountNumber)){
+			return null;
+		}
+		String entity = jsonObject.has(DataPublisherConstants.ENTITY) ? jsonObject.get(DataPublisherConstants.ENTITY).getAsString() : null;
+
+		List<String> entityList;
+
+		if (DataPublisherConstants.CFE.equalsIgnoreCase(entity)) {
+			entityList = Collections.singletonList(DataPublisherConstants.CFE);
+
+		} else {
+			entityList = Arrays.asList(DataPublisherConstants.CFSECURED, DataPublisherConstants.CFCO);
+
+		}
 		List<FinancingRates> debitRates = new ArrayList<FinancingRates>();
 		List<FinancingRates> creditRates = new ArrayList<FinancingRates>();
-	
+
 		List<DataEvent> sortDataEventList = dataEventList.stream().sorted(getComparatorForEventId())
 				.collect(Collectors.toList());
 
-		List<FinancingRates> financialRates = getUpdatedFinancingRates(cslEventToBeProcessed.getBusinessDate());
+
+		List<FinancingRates> financialRates = getUpdatedFinancingRates(cslEventToBeProcessed.getBusinessDate(),entityList);
+		
 		if(!financialRates.isEmpty())
 		{
 			createSubeventsForDebitCalc(debitRates, cslEventToBeProcessed, sortDataEventList, financialRates);
@@ -115,10 +138,12 @@ public class CslAbfConfigEventHandler implements CslHandler {
 			Map.Entry<BigDecimal, List<String>> firstAcctsByDate = acctsbyDate.entrySet().iterator().next();
 			BigDecimal effStartDate = firstAcctsByDate.getKey();
 			LocalDate startDate = LocalDate.parse(effStartDate.toString(), formatter);
-			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate,
+
+			List<LocalDate> dateRange = DateUtils.getWeekdaysBetween(startDate,
 					cslEventToBeProcessed.getBusinessDate().toLocalDate().minusDays(1));
-          			
-			dateRange.stream().forEach(date -> {
+          		
+			dateRange.stream()
+			.forEach(date -> {
 				List<String> accounts = getAcctsfromEffectiveStartDates(date, acctsbyDate);
 				createConfigEvents(accounts, date, sortDataEventList, templateName);
 			});
@@ -159,8 +184,9 @@ public class CslAbfConfigEventHandler implements CslHandler {
 		return paramMap;
 	}
 
-	private List<FinancingRates> getUpdatedFinancingRates(Date businessDate) {
-		List<Object[]> objectRates = financialRatesRepositery.getAbfConfigUpdateEOD(businessDate);
+	private List<FinancingRates> getUpdatedFinancingRates(Date businessDate, List<String> entityList) {
+		log.info("CslAbfConfigEventHandler: In getUpdatedFinancingRates method with businessDate:{} and entityList: {}", businessDate, entityList);
+		List<Object[]> objectRates = financialRatesRepositery.getAbfConfigUpdateEOD(businessDate,entityList);
 		return objectRates.stream().map(object -> buildFinancialRate(object))
 				.collect(Collectors.toList());
 	}

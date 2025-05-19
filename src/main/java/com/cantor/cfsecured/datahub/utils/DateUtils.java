@@ -13,6 +13,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -176,6 +177,16 @@ public class DateUtils {
 				Integer.parseInt(dateString.substring(6)));
 		log.debug("business Date {}", new java.sql.Date(cal.getTimeInMillis()));
 		return new java.sql.Date(cal.getTimeInMillis());
+	}
+
+	public static List<LocalDate> getWeekdaysBetween(LocalDate startDate, LocalDate endDate) {
+		return LongStream.rangeClosed(0, ChronoUnit.DAYS.between(startDate, endDate))
+				.mapToObj(startDate::plusDays)
+				.filter(date -> {
+					DayOfWeek day = date.getDayOfWeek();
+					return day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY;
+				})
+				.collect(Collectors.toList());
 	}
 
 
