@@ -155,7 +155,8 @@ public class RestTemplateDetailsService {
 
         assert extractedparam != null;
         assert httpHeaders != null;
-        String path = httpHeaders.containsKey(Constants.SOURCE_SYSTEM_PARAM) ? sourcepathInfo.get("sourcePath") : sourcepathInfo.get("sourcePath") + "/" + extractedparam;
+        String path = (httpHeaders.containsKey(Constants.SOURCE_SYSTEM_PARAM) || (queryParamsMap != null && !Objects.requireNonNull(queryParamsMap).isEmpty())) ? sourcepathInfo.get("sourcePath")
+				: sourcepathInfo.get("sourcePath") + "/" + extractedparam;
 		String serviceConfig = sourcepathInfo.get("serviceConfig");
 
 		return resttemplateDetails(path, serviceConfig, httpMethod, queryParamsMap, httpHeaders);
