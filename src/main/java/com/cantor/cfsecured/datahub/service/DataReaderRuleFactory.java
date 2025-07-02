@@ -22,8 +22,8 @@ public class DataReaderRuleFactory implements ApplicationContextAware {
 	private IDataReader fileReaderScheduler;
 	
 	@Autowired
-	@Qualifier("fixXmlReader")
-	private IDataReader fixXmlReader;
+	@Qualifier("xmlFileReader")
+	private IDataReader xmlFileReader;
 	
 	@Autowired
 	@Qualifier("dataBaseReader")
@@ -47,8 +47,8 @@ public class DataReaderRuleFactory implements ApplicationContextAware {
 			fileReaderScheduler = (FileReaderScheduler)applicationContext.getBean("fileReaderScheduler");
 			return fileReaderScheduler;
 		} else if("XML".equals(nType)) {
-			fixXmlReader = (FixXmlReader)applicationContext.getBean("fixXmlReader");
-			return fixXmlReader;
+			xmlFileReader = (XmlFileReader)applicationContext.getBean("xmlFileReader");
+			return xmlFileReader;
 		} else if("JSON".equals(nType)) {
 			jsonFileReader = (JsonFileReader)applicationContext.getBean("jsonFileReader");
 			return jsonFileReader;
