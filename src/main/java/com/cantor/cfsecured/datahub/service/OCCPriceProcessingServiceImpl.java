@@ -2,20 +2,22 @@ package com.cantor.cfsecured.datahub.service;
 
 
 import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
+import com.cantor.cfsecured.datahub.dao.PrimeOCCPriceRepository;
+import com.cantor.cfsecured.datahub.dao.TemplateFieldsRepository;
 import com.cantor.cfsecured.datahub.jaxb.model.Full;
 import com.cantor.cfsecured.datahub.jaxb.model.Instrmt;
 import com.cantor.cfsecured.datahub.jaxb.model.MktDataFull;
-import com.cantor.cfsecured.datahub.jaxb.model.OCCPrice;
 import com.cantor.cfsecured.datahub.model.DataEvent;
 import com.cantor.cfsecured.datahub.model.DataEventTask;
 import com.cantor.cfsecured.datahub.model.DataTemplate;
+import com.cantor.cfsecured.datahub.model.TemplateFields;
+import com.cantor.cfsecured.datahub.model.persistent.PrimeOCCPricesPK;
+import com.cantor.cfsecured.datahub.model.persistent.PrimeOCCPricesStg;
 import com.cantor.cfsecured.datahub.utils.DateUtils;
 import com.cantor.cfsecured.datahub.utils.FileUtils;
 import com.cantor.cfsecured.datahub.utils.parser.StaxJAXBXmlParser;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang.StringUtils;
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
@@ -28,6 +30,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Date;
@@ -39,93 +42,100 @@ import java.util.Optional;
 @Slf4j
 public class OCCPriceProcessingServiceImpl {
 
-    @Autowired
     private DataEventService dataEventService;
-    @Autowired
     private LoggingService loggingService;
-    @Autowired
     private DataEventTaskService dataEventTaskService;
-    @Autowired
-    StaxJAXBXmlParser staxJAXBXmlParser;
-    @Autowired
-    OCCPricePreprocessor occPricePreprocessor;
+    private StaxJAXBXmlParser staxJAXBXmlParser;
+    private OCCPricePreprocessor occPricePreprocessor;
+    private PrimeOCCPriceRepository primeOCCPriceRepository;
+    private TemplateFieldsRepository templateFieldsRepository;
 
-    private static final String FILE_ARCHIVE_FOLDER_NAME = "ArchiveDir";
-    private static final String ERROR_FILE_FOLDER_NAME = "ErrorFileDir";
+    @Autowired
+    public OCCPriceProcessingServiceImpl(DataEventService dataEventService,
+                                         LoggingService loggingService,
+                                         DataEventTaskService dataEventTaskService,
+                                         StaxJAXBXmlParser staxJAXBXmlParser,
+                                         OCCPricePreprocessor occPricePreprocessor,
+                                         PrimeOCCPriceRepository primeOCCPriceRepository,
+                                         TemplateFieldsRepository templateFieldsRepository) {
+        this.dataEventService = dataEventService;
+        this.loggingService = loggingService;
+        this.dataEventTaskService = dataEventTaskService;
+        this.staxJAXBXmlParser = staxJAXBXmlParser;
+        this.occPricePreprocessor = occPricePreprocessor;
+        this.primeOCCPriceRepository = primeOCCPriceRepository;
+        this.templateFieldsRepository = templateFieldsRepository;
+    }
 
     public void readFile(File fileName, DataTemplate dataTemplate) {
         DataEvent dataEvent = null;
         boolean fileReadingSuccessful = false;
         boolean errorReadingFile = false;
         long startTime = System.currentTimeMillis();
-        long endTime = 0;
-        String businessDateString = null;
-
         try {
             dataEvent = dataEventService.createDataEvent(fileName, dataTemplate);
-            //businessDateString = FileUtils.getBusinessDateFromFileName(fileName.getName(), dataTemplate.getSourceName())[0];
-            //System.out.println("businessDateString: - " + businessDateString);
+
+            List<TemplateFields> templateFields = templateFieldsRepository
+                    .findByTemplateid(dataTemplate.getTemplateId());
 
             if (isValidFileExt(dataTemplate, fileName)) {
                 InputStream inputStream = new FileInputStream(fileName);
                 XMLStreamReader xmlStreamReader = staxJAXBXmlParser.getXMLStreamReader(inputStream);
                 try {
-                    readXml(xmlStreamReader, dataEvent, dataTemplate);
+                    Integer counter = readXml(xmlStreamReader, dataEvent, dataTemplate, templateFields, fileName.getName());
                     dataEvent.setStatusDescription(
-                            "File reading is COMPLETED for fileName " + fileName.getName() + " and TemplatedId "
-                                    + dataTemplate.getTemplateId());
-                    //  + " with Number of records = " + (counter - 1));
+                            "Prime OCC price xml file reading is COMPLETED for fileName " + fileName.getName() + " and TemplatedId "
+                                    + dataTemplate.getTemplateId() + " with Number of records = " + (counter - 1));
                     setDataStatus(dataEvent, DataPublisherConstants.DB_STATUS_COMPLETED, "File reading is COMPLETED for " + fileName.getName() + " and TemplatedId "
                             + dataTemplate.getTemplateId(), startTime, dataTemplate.getFrequencyOverride());
                     dataEventService.save(dataEvent);
                     fileReadingSuccessful = true;
                 } catch (Exception e) {
-                    log.error("Exception occurred when reading xml : ", e.getMessage());
+                    log.error("Exception occurred when reading xml {}: ", e);
+                    throw new Exception(e);
                 } finally {
                     xmlStreamReader.close();
                     inputStream.close();
                 }
-
             } else {
                 log.info("Either invalid file format or file extention, Please check file.");
                 setDataStatus(dataEvent, DataPublisherConstants.DB_STATUS_FAILED, "File reading is Failed for fileName " + fileName.getName()
                         + " and TemplatedId " + dataTemplate.getTemplateId(), startTime, dataTemplate.getFrequencyOverride());
-                //dataEventService.save(dataEvent);
+                dataEventService.save(dataEvent);
                 errorReadingFile = true;
             }
 
             if (fileReadingSuccessful) {
                 // move the file to Archive directory, After successful reading.
-                Path path = FileUtils.getDestinationDirPath(dataTemplate.getSourcePath(), FILE_ARCHIVE_FOLDER_NAME);
+                Path path = FileUtils.getDestinationDirPath(dataTemplate.getSourcePath(),
+                        DataPublisherConstants.FILE_ARCHIVE_FOLDER_NAME);
                 FileUtils.moveFile(fileName, path);
                 FileUtils.deleteFile(fileName);
             }
             if (errorReadingFile) {
                 // move valid extension file to error directory, if the file reading is failed.
-                Path path = FileUtils.getDestinationDirPath(dataTemplate.getSourcePath(), ERROR_FILE_FOLDER_NAME);
+                Path path = FileUtils.getDestinationDirPath(dataTemplate.getSourcePath(),
+                        DataPublisherConstants.ERROR_FILE_FOLDER_NAME);
                 FileUtils.moveFile(fileName, path);
                 FileUtils.deleteFile(fileName);
             }
 
         } catch (FileNotFoundException e) {
-            log.error("File not found at given location", e.getMessage());
+            log.error("File not found at given location - ", e);
         } catch (Exception e) {
             setDataStatus(dataEvent, DataPublisherConstants.DB_STATUS_FAILED, e.getMessage(), startTime, dataTemplate.getFrequencyOverride());
-            log.error("Exception occurred when processing xml: ", e.getMessage());
             dataEventService.save(dataEvent);
+            log.error("Exception occurred when processing - ", e);
         }
-
-
     }
 
 
     void setDataStatus(DataEvent dataEvent, String status, String statusDescription, long startTime, String frequencyOverride) {
-
+        long endTime = System.currentTimeMillis();
         dataEvent.setEventType(frequencyOverride);
         dataEvent.setStatus(status);
         dataEvent.setStatusDescription((statusDescription != null && statusDescription.length() > 150)
                 ? statusDescription.substring(0, 150) : statusDescription);
-        long endTime = System.currentTimeMillis();
         dataEvent.setLastModifiedTime(new Date(System.currentTimeMillis()));
         dataEvent.setTimeTotal(endTime - startTime);
     }
@@ -136,18 +146,21 @@ public class OCCPriceProcessingServiceImpl {
                 .equalsIgnoreCase(file.getName().substring(index + 1));
     }
 
-    private DataEvent saveDataEvent(DataEvent dataEvent, String businessDate, String freqOverride){
-            dataEvent.setBusinessDate(java.sql.Date.valueOf(businessDate));
-            dataEvent.setEventType(freqOverride);
-            dataEvent = dataEventService.save(dataEvent);
-            return dataEvent;
+    private DataEvent saveDataEvent(DataEvent dataEvent, String businessDate, String freqOverride) {
+        dataEvent.setBusinessDate(java.sql.Date.valueOf(businessDate));
+        dataEvent.setEventType(freqOverride);
+        dataEvent = dataEventService.save(dataEvent);
+        return dataEvent;
     }
 
-    private void readXml(XMLStreamReader xmlStreamReader, DataEvent persistedObj, DataTemplate dataTemplate) {
-        String status = null;
-        String statusDescription = null;
-        String jsonMsg = null;
+    private Integer readXml(XMLStreamReader xmlStreamReader, DataEvent persistedObj, DataTemplate dataTemplate,
+                         List<TemplateFields> templateFields, String fileName) throws Exception {
+        String status ;
+        String statusDescription;
+        String jsonMsg ;
         List<DataEventTask> dataEventTaskList = new ArrayList<>();
+        List<PrimeOCCPricesStg> primeOCCPricesStgArrayList = new ArrayList<>();
+        Integer counter = 0;
         try {
             JAXBContext jaxbContext = JAXBContext.newInstance(MktDataFull.class);
             Unmarshaller um = jaxbContext.createUnmarshaller();
@@ -157,31 +170,47 @@ public class OCCPriceProcessingServiceImpl {
                     MktDataFull mktDataFullElement = um.unmarshal(xmlStreamReader, MktDataFull.class).getValue();
 
                     if (isValidMktDataFull(mktDataFullElement)) {
-                        //set BusinessDate
-                        if(persistedObj.getEventId() == null){
+                        if (persistedObj.getEventId() == null) {
                             persistedObj = saveDataEvent(persistedObj, mktDataFullElement.getBizDt(), dataTemplate.getFrequencyOverride());
                         }
-                        OCCPrice occPrice = buildOCCPrice(mktDataFullElement);
-                        String prodLookUpSymbol = createProductLookupSymbolString(occPrice, mktDataFullElement.getInstrmt().getStrkPx());
-                        Long productId = occPricePreprocessor.getProductIdByKey(prodLookUpSymbol);
+
+                        String productLookUpKey = createProductLookupSymbolString(mktDataFullElement, mktDataFullElement.getInstrmt().getStrkPx());
+
+                        Long productId = occPricePreprocessor.getProductIdByKey(productLookUpKey);
+
                         if (productId != null) {
-                            occPrice.setProductId(productId);
-                            jsonMsg = buildJsonObject(occPrice);
+                            PrimeOCCPricesStg primeOCCPricesStg = buildPrimeOCCPrice(mktDataFullElement, productLookUpKey);
+
+                            if (isValidPrimeOCCPricesStg(primeOCCPricesStg)) {
+                                counter ++;
+                                status = DataPublisherConstants.DB_STATUS_PUBLISHED;
+                                statusDescription = DataPublisherConstants.DATAEVENTTASK_STATUS_PUBLISHED_DESC;
+                            } else {
+                                status = DataPublisherConstants.DB_STATUS_FAILED;
+                                statusDescription = DataPublisherConstants.DATAEVENTTASK_STATUS_FAILED_DESC;
+                            }
+                            jsonMsg = buildJsonObject(primeOCCPricesStg, templateFields, persistedObj, productId);
+
                             DataEventTask dataEventTask = dataEventTaskService.
-                                  createDataEventTask(persistedObj.getEventId(), jsonMsg, DataPublisherConstants.DB_STATUS_PUBLISHED,
-                                       "Valid record found as required fields are Present");
+                                    createDataEventTask(persistedObj.getEventId(), jsonMsg, status,
+                                            statusDescription);
                             dataEventTaskList.add(dataEventTask);
+                            primeOCCPricesStgArrayList.add(primeOCCPricesStg);
                         }
+
                     } else {
                         log.debug("Not valid MktDataFull. Skipping it!");
                     }
                 }
             }
+            log.info(" {} Number of valid records are read in the {} file , ",(counter-1), fileName);
+            primeOCCPriceRepository.saveAll(primeOCCPricesStgArrayList);
             dataEventTaskService.saveTasks(dataEventTaskList);
         } catch (Exception e) {
-            e.printStackTrace();
-            log.error("Exception occurred when parsing file: ", e.getMessage());
+            log.error("Exception occurred when parsing file: {} ", e.getMessage());
+            throw new Exception(e);
         }
+        return counter;
     }
 
     private boolean isValidMktDataFull(MktDataFull mktDataFull) {
@@ -189,57 +218,82 @@ public class OCCPriceProcessingServiceImpl {
                 && mktDataFull.getInstrmt() != null);
     }
 
+    private boolean isValidPrimeOCCPricesStg(PrimeOCCPricesStg primeOCCPricesStg) {
+        return (primeOCCPricesStg.getPrimeOCCPricesPK().getBusinessDate() != null
+                && primeOCCPricesStg.getPriceDate() != null
+                && primeOCCPricesStg.getPriceLast() != null && primeOCCPricesStg.getCurrency() != null);
+    }
 
-    private OCCPrice buildOCCPrice(MktDataFull mktDataFull) {
-        OCCPrice occPrice = new OCCPrice();
+
+    private PrimeOCCPricesStg buildPrimeOCCPrice(MktDataFull mktDataFull, String productLookUpKey) throws Exception {
+        PrimeOCCPricesStg primeOCCPricesStg = new PrimeOCCPricesStg();
+        PrimeOCCPricesPK primeOCCPricesPK = new PrimeOCCPricesPK();
         List<Full> fullList;
         try {
             Instrmt instrmt = mktDataFull.getInstrmt();
             fullList = mktDataFull.getFullList();
             if ((fullList != null && !fullList.isEmpty())) {
                 Full full = fullList.get(0);
-                occPrice.setCurrency(StringUtils.isNotBlank(full.getCcy()) ? full.getCcy() : "");
-                occPrice.setPriceDate(StringUtils.isNotBlank(full.getDt()) ? full.getDt() : "");
-                occPrice.setPriceLast(StringUtils.isNotBlank(full.getPx()) ? full.getPx() : "");
+                primeOCCPricesStg.setCurrency(full.getCcy());
+                primeOCCPricesStg.setPriceLast(new BigDecimal(full.getPx()));
+                primeOCCPricesStg.setPriceDate(java.sql.Date.valueOf(full.getDt()));
             }
-            occPrice.setBusinessDate(mktDataFull.getBizDt());
-            occPrice.setMaturityDate(DateUtils.convertDatePattern(instrmt.getMatDt(), "yyyy-MM-dd", "yyMMdd"));
-            occPrice.setCfi(instrmt.getCfi());
-            occPrice.setSym(instrmt.getSym());
-            occPrice.setSource("PRIME_OCC");
+            primeOCCPricesStg.setMaturityDate(java.sql.Date.valueOf(instrmt.getMatDt()));
+            primeOCCPricesStg.setCfi(instrmt.getCfi());
+            primeOCCPricesStg.setSym(instrmt.getSym());
+            primeOCCPricesStg.setSource(DataPublisherConstants.PRIME_OCC_PRICE_SOURCE);
+            primeOCCPricesStg.setLastUpdatedDt(DateUtils.getSqlDate(new Date(System.currentTimeMillis())));
+            primeOCCPricesPK.setSymbol(productLookUpKey);
+            primeOCCPricesPK.setBusinessDate(java.sql.Date.valueOf(mktDataFull.getBizDt()));
+            primeOCCPricesStg.setPrimeOCCPricesPK(primeOCCPricesPK);
         } catch (Exception e) {
-            log.error("Exception occurred when OCCPrice object: ", e.getMessage());
+            log.error("Exception occurred when building PrimeOCCPricesStg object: {} ", e.getMessage());
+            throw  new Exception(e);
         }
-        return occPrice;
+        return primeOCCPricesStg;
     }
 
-    private String buildJsonObject(OCCPrice occPrice) {
-        ObjectMapper mapper = new ObjectMapper();
-        String message = null;
+    private String buildJsonObject(PrimeOCCPricesStg primeOCCPricesStg, List<TemplateFields> templateFields,
+                                   DataEvent dataEvent, Long productId) throws Exception {
+        JSONObject obj = new JSONObject();
         try {
-            message = mapper.writeValueAsString(occPrice);
-        } catch (JsonProcessingException e) {
-            log.error("Exception occurred when building Json object: ", e.getMessage());
+            if (templateFields != null && !templateFields.isEmpty()) {
+                obj.put(templateFields.get(0).getFieldname(), primeOCCPricesStg.getPrimeOCCPricesPK().getBusinessDate());
+                obj.put(templateFields.get(1).getFieldname(), primeOCCPricesStg.getCurrency());
+                obj.put(templateFields.get(2).getFieldname(), primeOCCPricesStg.getPriceDate());
+                obj.put(templateFields.get(3).getFieldname(), primeOCCPricesStg.getPriceLast());
+                obj.put(templateFields.get(4).getFieldname(), productId);
+                obj.put(templateFields.get(5).getFieldname(), primeOCCPricesStg.getSource());
+                obj.put(templateFields.get(6).getFieldname(), dataEvent.getTemplateId());
+                obj.put(templateFields.get(7).getFieldname(), dataEvent.getEventId());
+            } else {
+                log.info("Could not build json for row with product symbol {} ", primeOCCPricesStg.getPrimeOCCPricesPK().getSymbol());
+            }
+        } catch (Exception e) {
+            log.error("Exception occurred when building Json object: {}", e.getMessage());
+            throw new Exception(e);
         }
-        return message;
+        return obj.toString();
     }
 
-    private String createProductLookupSymbolString(OCCPrice occPrice, String strikePrice) {
+    private String createProductLookupSymbolString(MktDataFull mktDataFull, String strikePrice) throws Exception {
         StringBuilder prodSymbol = new StringBuilder();
-        ;
         try {
             String formattedStrikePrice = buildStrikePrice(strikePrice);
-            prodSymbol.append(occPrice.getSym()).append("  ").append(occPrice.getMaturityDate())
-                    .append(getCFIChar(occPrice.getCfi()).get()).append(formattedStrikePrice);
+            Instrmt instrmt = mktDataFull.getInstrmt();
+            String maturityDate = DateUtils.convertDatePattern(instrmt.getMatDt(), "yyyy-MM-dd", "yyMMdd");
+            prodSymbol.append(instrmt.getSym()).append("  ").append(maturityDate)
+                    .append(getCFIChar(instrmt.getCfi()).get()).append(formattedStrikePrice);
         } catch (Exception e) {
-            log.error("Exception occurred when building Product Look Up key: ", e.getMessage());
+            log.error("Exception occurred when building Product Look Up key: {} ", e.getMessage());
+            throw new Exception(e);
         }
         return prodSymbol.toString();
     }
 
 
-    private static String buildStrikePrice(String strikePrice) {
-        String formattedStrikePrice = null;
+    private static String buildStrikePrice(String strikePrice) throws Exception {
+        String formattedStrikePrice;
         try {
             String[] parts = strikePrice.split("\\.");
             String beforeDecimalStr = parts[0];
@@ -249,20 +303,22 @@ public class OCCPriceProcessingServiceImpl {
                     : afterDecimalStr.substring(0, 3);
             formattedStrikePrice = beforeDecimalStr.concat(afterDecimalStr);
         } catch (IllegalArgumentException illegalArgumentException) {
-            log.error("Exception occurred when building strike price: ", illegalArgumentException.getMessage());
+            log.error("Exception occurred when building strike price: {}", illegalArgumentException.getMessage());
+            throw new Exception(illegalArgumentException);
         }
         return formattedStrikePrice;
     }
 
-    private static Optional<Character> getCFIChar(String cfi) {
-        Optional<Character> optional = Optional.empty();
+    private static Optional<Character> getCFIChar(String cfi) throws Exception {
+        Optional<Character> optional;
         try {
             if (cfi == null || cfi.length() <= 2) {
                 throw new IllegalArgumentException();
             }
             optional = Optional.of(cfi.charAt(1));
         } catch (IllegalArgumentException illegalArgumentException) {
-            log.error("Exception occurred when reading CFI string: ", illegalArgumentException.getMessage());
+            log.error("Exception occurred when reading CFI string: {}", illegalArgumentException.getMessage());
+            throw new Exception(illegalArgumentException);
         }
         return optional;
     }
