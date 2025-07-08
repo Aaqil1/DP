@@ -1,5 +1,4 @@
-package com.cantor.cfsecured.datahub.service;
-
+package com.cantor.cfsecured.datahub.handler.xml;
 
 import com.cantor.cfsecured.datahub.constants.DataPublisherConstants;
 import com.cantor.cfsecured.datahub.dao.PrimeOCCPriceRepository;
@@ -13,13 +12,18 @@ import com.cantor.cfsecured.datahub.model.DataTemplate;
 import com.cantor.cfsecured.datahub.model.TemplateFields;
 import com.cantor.cfsecured.datahub.model.persistent.PrimeOCCPricesPK;
 import com.cantor.cfsecured.datahub.model.persistent.PrimeOCCPricesStg;
+import com.cantor.cfsecured.datahub.service.DataEventService;
+import com.cantor.cfsecured.datahub.service.DataEventTaskService;
+import com.cantor.cfsecured.datahub.service.LoggingService;
+import com.cantor.cfsecured.datahub.service.OCCPricePreprocessor;
 import com.cantor.cfsecured.datahub.utils.DateUtils;
 import com.cantor.cfsecured.datahub.utils.FileUtils;
 import com.cantor.cfsecured.datahub.utils.parser.StaxJAXBXmlParser;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Scope;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 import javax.xml.bind.JAXBContext;
@@ -38,9 +42,9 @@ import java.util.List;
 import java.util.Optional;
 
 @Component
-@Scope("prototype")
+@Qualifier("primeOCCPricesFileHandler")
 @Slf4j
-public class OCCPriceProcessingServiceImpl {
+public class PrimeOCCPricesFileHandler implements XMLReaderApi{
 
     private DataEventService dataEventService;
     private LoggingService loggingService;
@@ -50,14 +54,15 @@ public class OCCPriceProcessingServiceImpl {
     private PrimeOCCPriceRepository primeOCCPriceRepository;
     private TemplateFieldsRepository templateFieldsRepository;
 
+
     @Autowired
-    public OCCPriceProcessingServiceImpl(DataEventService dataEventService,
-                                         LoggingService loggingService,
-                                         DataEventTaskService dataEventTaskService,
-                                         StaxJAXBXmlParser staxJAXBXmlParser,
-                                         OCCPricePreprocessor occPricePreprocessor,
-                                         PrimeOCCPriceRepository primeOCCPriceRepository,
-                                         TemplateFieldsRepository templateFieldsRepository) {
+    public PrimeOCCPricesFileHandler(DataEventService dataEventService,
+                              LoggingService loggingService,
+                              DataEventTaskService dataEventTaskService,
+                              StaxJAXBXmlParser staxJAXBXmlParser,
+                              OCCPricePreprocessor occPricePreprocessor,
+                              PrimeOCCPriceRepository primeOCCPriceRepository,
+                              TemplateFieldsRepository templateFieldsRepository) {
         this.dataEventService = dataEventService;
         this.loggingService = loggingService;
         this.dataEventTaskService = dataEventTaskService;
@@ -67,12 +72,13 @@ public class OCCPriceProcessingServiceImpl {
         this.templateFieldsRepository = templateFieldsRepository;
     }
 
-    public void readFile(File fileName, DataTemplate dataTemplate) {
+    public void readFile(DataTemplate dataTemplate, File fileName) {
         DataEvent dataEvent = null;
         boolean fileReadingSuccessful = false;
         boolean errorReadingFile = false;
         long startTime = System.currentTimeMillis();
         try {
+            log.info("Prime OCC XML file getting processed is -> {}", fileName);
             dataEvent = dataEventService.createDataEvent(fileName, dataTemplate);
 
             List<TemplateFields> templateFields = templateFieldsRepository
@@ -119,6 +125,7 @@ public class OCCPriceProcessingServiceImpl {
                 FileUtils.moveFile(fileName, path);
                 FileUtils.deleteFile(fileName);
             }
+            log.info("Prime OCC XML file is processed succssfully!");
 
         } catch (FileNotFoundException e) {
             log.error("File not found at given location - ", e);
@@ -154,7 +161,7 @@ public class OCCPriceProcessingServiceImpl {
     }
 
     private Integer readXml(XMLStreamReader xmlStreamReader, DataEvent persistedObj, DataTemplate dataTemplate,
-                         List<TemplateFields> templateFields, String fileName) throws Exception {
+                            List<TemplateFields> templateFields, String fileName) throws Exception {
         String status ;
         String statusDescription;
         String jsonMsg ;
@@ -322,5 +329,4 @@ public class OCCPriceProcessingServiceImpl {
         }
         return optional;
     }
-
 }
