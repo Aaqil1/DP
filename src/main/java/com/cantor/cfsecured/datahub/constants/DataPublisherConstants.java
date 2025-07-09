@@ -30,5 +30,7 @@ public interface DataPublisherConstants {
 	String DATAEVENTTASK_STATUS_PUBLISHED_DESC = "Valid record found as required fields are Present";
 	String DATAEVENTTASK_STATUS_FAILED_DESC = "Invalid record found as required fields are missing";
 	String OCC_FILE_PREFIX = "OCC_Export";
+	String CACHE_PRODUCTS = "products";
+
 
 }

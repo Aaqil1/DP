@@ -12,10 +12,7 @@ import com.cantor.cfsecured.datahub.model.DataTemplate;
 import com.cantor.cfsecured.datahub.model.TemplateFields;
 import com.cantor.cfsecured.datahub.model.persistent.PrimeOCCPricesPK;
 import com.cantor.cfsecured.datahub.model.persistent.PrimeOCCPricesStg;
-import com.cantor.cfsecured.datahub.service.DataEventService;
-import com.cantor.cfsecured.datahub.service.DataEventTaskService;
-import com.cantor.cfsecured.datahub.service.LoggingService;
-import com.cantor.cfsecured.datahub.service.OCCPricePreprocessor;
+import com.cantor.cfsecured.datahub.service.*;
 import com.cantor.cfsecured.datahub.utils.DateUtils;
 import com.cantor.cfsecured.datahub.utils.FileUtils;
 import com.cantor.cfsecured.datahub.utils.parser.StaxJAXBXmlParser;
@@ -25,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import javax.xml.bind.JAXBContext;
 import javax.xml.bind.Unmarshaller;
@@ -41,7 +39,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
-@Component
+@Service
 @Qualifier("primeOCCPricesFileHandler")
 @Slf4j
 public class PrimeOCCPricesFileHandler implements XMLReaderApi{
@@ -50,9 +48,9 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
     private LoggingService loggingService;
     private DataEventTaskService dataEventTaskService;
     private StaxJAXBXmlParser staxJAXBXmlParser;
-    private OCCPricePreprocessor occPricePreprocessor;
     private PrimeOCCPriceRepository primeOCCPriceRepository;
     private TemplateFieldsRepository templateFieldsRepository;
+    private ProductService productService;
 
 
     @Autowired
@@ -60,16 +58,16 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
                               LoggingService loggingService,
                               DataEventTaskService dataEventTaskService,
                               StaxJAXBXmlParser staxJAXBXmlParser,
-                              OCCPricePreprocessor occPricePreprocessor,
                               PrimeOCCPriceRepository primeOCCPriceRepository,
-                              TemplateFieldsRepository templateFieldsRepository) {
+                              TemplateFieldsRepository templateFieldsRepository,
+                                     ProductService productService) {
         this.dataEventService = dataEventService;
         this.loggingService = loggingService;
         this.dataEventTaskService = dataEventTaskService;
         this.staxJAXBXmlParser = staxJAXBXmlParser;
-        this.occPricePreprocessor = occPricePreprocessor;
         this.primeOCCPriceRepository = primeOCCPriceRepository;
         this.templateFieldsRepository = templateFieldsRepository;
+        this.productService = productService;
     }
 
     public void readFile(DataTemplate dataTemplate, File fileName) {
@@ -183,7 +181,7 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
 
                         String productLookUpKey = createProductLookupSymbolString(mktDataFullElement, mktDataFullElement.getInstrmt().getStrkPx());
 
-                        Long productId = occPricePreprocessor.getProductIdByKey(productLookUpKey);
+                        Long productId = productService.getProductIdByKey(productLookUpKey);
 
                         if (productId != null) {
                             PrimeOCCPricesStg primeOCCPricesStg = buildPrimeOCCPrice(mktDataFullElement, productLookUpKey);
