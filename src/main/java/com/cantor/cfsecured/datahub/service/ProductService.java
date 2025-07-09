@@ -86,6 +86,7 @@ public class ProductService implements HasInternalCache {
         try {
             ZonedDateTime currentTime = ZonedDateTime.now();
             if (getCacheDate() == null || getCacheDate().plusHours(Integer.parseInt(resetTime)).isBefore(currentTime)) {
+                log.info("Fetch latest OCC Products into OCC Product Cache.");
                 products = getListedDerivativesProducts();
                 cacheManager.getCache("products").put("products", products);
             }
@@ -96,7 +97,7 @@ public class ProductService implements HasInternalCache {
                 }
             }
         } catch (Exception e) {
-            log.error("Exception occurred when fetching product by key: ", e.getMessage());
+            log.error("Exception occurred when fetching product by key: ", e);
         }
         return productId;
     }
