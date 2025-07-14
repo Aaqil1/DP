@@ -77,8 +77,8 @@ public class BvalPricesLoadHandler implements RestApiResults {
 
 						bvalPriceSource.setPriceDate(pricesArray.getJSONObject(j).getString("priceDate"));
 
-						bvalPriceSource.setCcy(getStringValue(instrumentObj, "currency", EMPTY));
-						bvalPriceSource.setTradeCcy(getStringValue(instrumentObj, "currency", EMPTY));
+						bvalPriceSource.setCcy(getStringValue(instrumentObj, "currency", getStringValue(pricesArray.getJSONObject(j), "currency", EMPTY)));
+						bvalPriceSource.setTradeCcy(getStringValue(instrumentObj, "currency", getStringValue(pricesArray.getJSONObject(j), "currency", EMPTY)));
 
 						bvalPriceSource.setExchCode(EMPTY);
 
