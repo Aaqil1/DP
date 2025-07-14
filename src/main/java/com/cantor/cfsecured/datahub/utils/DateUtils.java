@@ -17,6 +17,7 @@ import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang.StringUtils;
 
 @Slf4j
 public class DateUtils {
@@ -195,7 +196,7 @@ public class DateUtils {
 		DateTimeFormatter outputDtFormatter = DateTimeFormatter.ofPattern(toPattern);
 		String outputDate = null;
 		try{
-			if(inputDate == null || inputDate.isBlank()){
+			if(StringUtils.isBlank(inputDate)){
 				throw new RuntimeException("Input date is null");
 			}
 			LocalDate localDate = LocalDate.parse(inputDate, inputDtFormatter);

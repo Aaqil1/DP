@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.io.File;
 
 @Component
-@Scope("prototype")
+@Scope("singleton")
 @Slf4j
 public class XmlFileReader extends IDataReader {
 
@@ -30,14 +30,6 @@ public class XmlFileReader extends IDataReader {
             log.error("Exception occurred when processing - ", e);
         }
 
-        //       occPriceProcessingService.readFile(fileName, dataTemplate);
-//        if (DataPublisherConstants.OCC_FILE_PREFIX.equalsIgnoreCase(dataTemplate.getSourceName())) {
-//            log.info("Prime OCC XML file getting processed is -> {}", fileName);
-//            occPriceProcessingService.readFile(fileName, dataTemplate);
-//            log.info("Prime OCC XML file is processed succssfully!");
-//        } else {
-//            log.info("No matching source name found to process xml file");
-//        }
     }
 
 }

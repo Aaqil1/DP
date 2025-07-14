@@ -29,8 +29,8 @@ public class StaxJAXBXmlParser {
         return staxFactory;
     }
 
-    public XMLStreamReader getXMLStreamReader(InputStream inputStream)
-            throws FileNotFoundException, XMLStreamException {
+    public static XMLStreamReader getXMLStreamReader(InputStream inputStream)
+            throws Exception {
         XMLStreamReader streamReader = null;
         try {
             streamReader = staxFactory().createXMLStreamReader(inputStream);
@@ -38,7 +38,7 @@ public class StaxJAXBXmlParser {
         } catch (XMLStreamException ex) {
             throw new RuntimeException(ex);
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new Exception(e);
         }
         return streamReader;
     }

@@ -47,7 +47,6 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
     private DataEventService dataEventService;
     private LoggingService loggingService;
     private DataEventTaskService dataEventTaskService;
-    private StaxJAXBXmlParser staxJAXBXmlParser;
     private PrimeOCCPriceRepository primeOCCPriceRepository;
     private TemplateFieldsRepository templateFieldsRepository;
     private ProductService productService;
@@ -64,7 +63,6 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
         this.dataEventService = dataEventService;
         this.loggingService = loggingService;
         this.dataEventTaskService = dataEventTaskService;
-        this.staxJAXBXmlParser = staxJAXBXmlParser;
         this.primeOCCPriceRepository = primeOCCPriceRepository;
         this.templateFieldsRepository = templateFieldsRepository;
         this.productService = productService;
@@ -84,7 +82,7 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
 
             if (isValidFileExt(dataTemplate, fileName)) {
                 InputStream inputStream = new FileInputStream(fileName);
-                XMLStreamReader xmlStreamReader = staxJAXBXmlParser.getXMLStreamReader(inputStream);
+                XMLStreamReader xmlStreamReader = StaxJAXBXmlParser.getXMLStreamReader(inputStream);
                 try {
                     Integer counter = readXml(xmlStreamReader, dataEvent, dataTemplate, templateFields, fileName.getName());
                     dataEvent.setStatusDescription(
