@@ -20,8 +20,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.ApplicationContext;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
 import javax.xml.bind.JAXBContext;
@@ -74,7 +72,7 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
         boolean errorReadingFile = false;
         long startTime = System.currentTimeMillis();
         try {
-            log.info("Prime OCC XML file getting processed is -> {}", fileName);
+            log.info("Prime OCC XML file getting processed  -> {}", fileName);
             dataEvent = dataEventService.createDataEvent(fileName, dataTemplate);
 
             List<TemplateFields> templateFields = templateFieldsRepository
@@ -93,7 +91,7 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
                     dataEventService.save(dataEvent);
                     fileReadingSuccessful = true;
                 } catch (Exception e) {
-                    log.error("Exception occurred when reading xml {}: ", e);
+                    log.error("Exception occurred when reading xml {}: ", e.getMessage());
                     throw new Exception(e);
                 } finally {
                     xmlStreamReader.close();
@@ -121,7 +119,7 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
                 FileUtils.moveFile(fileName, path);
                 FileUtils.deleteFile(fileName);
             }
-            log.info("Prime OCC XML file is processed succssfully!");
+            log.info("Prime OCC XML file is processed successfully!");
 
         } catch (FileNotFoundException e) {
             log.error("File not found at given location - ", e);
@@ -163,7 +161,7 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
         String jsonMsg ;
         List<DataEventTask> dataEventTaskList = new ArrayList<>();
         List<PrimeOCCPricesStg> primeOCCPricesStgArrayList = new ArrayList<>();
-        Integer counter = 0;
+        int counter = 0;
         try {
             JAXBContext jaxbContext = JAXBContext.newInstance(MktDataFull.class);
             Unmarshaller um = jaxbContext.createUnmarshaller();
@@ -177,7 +175,7 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
                             persistedObj = saveDataEvent(persistedObj, mktDataFullElement.getBizDt(), dataTemplate.getFrequencyOverride());
                         }
 
-                        String productLookUpKey = createProductLookupSymbolString(mktDataFullElement, mktDataFullElement.getInstrmt().getStrkPx());
+                        String productLookUpKey = createProductLookupSymbolString(mktDataFullElement);
 
                         Long productId = productService.getProductIdByKey(productLookUpKey);
 
@@ -206,7 +204,7 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
                     }
                 }
             }
-            log.info(" {} Number of valid records are read in the {} file , ",(counter-1), fileName);
+            log.info("Count of valid records read in the {} file are {}, ",fileName, counter);
             primeOCCPriceRepository.saveAll(primeOCCPricesStgArrayList);
             dataEventTaskService.saveTasks(dataEventTaskList);
         } catch (Exception e) {
@@ -279,13 +277,13 @@ public class PrimeOCCPricesFileHandler implements XMLReaderApi{
         return obj.toString();
     }
 
-    private String createProductLookupSymbolString(MktDataFull mktDataFull, String strikePrice) throws Exception {
+    private String createProductLookupSymbolString(MktDataFull mktDataFull) throws Exception {
         StringBuilder prodSymbol = new StringBuilder();
         try {
-            String formattedStrikePrice = buildStrikePrice(strikePrice);
             Instrmt instrmt = mktDataFull.getInstrmt();
+            String formattedStrikePrice = buildStrikePrice(instrmt.getStrkPx());
             String maturityDate = DateUtils.convertDatePattern(instrmt.getMatDt(), "yyyy-MM-dd", "yyMMdd");
-            prodSymbol.append(instrmt.getSym()).append("  ").append(maturityDate)
+            prodSymbol.append(instrmt.getSym()).append(maturityDate)
                     .append(getCFIChar(instrmt.getCfi()).get()).append(formattedStrikePrice);
         } catch (Exception e) {
             log.error("Exception occurred when building Product Look Up key: {} ", e.getMessage());

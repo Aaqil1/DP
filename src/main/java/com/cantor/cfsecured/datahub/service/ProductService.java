@@ -38,22 +38,23 @@ public class ProductService implements HasInternalCache {
     }
 
     @PostConstruct
-    public void init() {
-        log.info(" Fetching all products as part of init ...");
+    public void init() throws Exception{
+        log.info(" OCC Prices from XML - Fetching all products as part of init ...");
         products = getListedDerivativesProducts();
         cacheManager.getCache(DataPublisherConstants.CACHE_PRODUCTS).put(DataPublisherConstants.CACHE_PRODUCTS, products);
     }
 
     @Cacheable
-    public Map<String, OCCPriceProduct> getListedDerivativesProducts() {
+    public Map<String, OCCPriceProduct> getListedDerivativesProducts() throws Exception{
         products = new HashMap<>();
         try {
             List<OCCPriceProduct> occPriceProducts = productRepository.getProductsForListedDerivatives();
-            occPriceProducts.forEach(pdt -> products.put(pdt.getSymbol(), pdt));
+            occPriceProducts.forEach(pdt -> products.put(pdt.getSymbol().replaceAll("\\s+", ""), pdt));
             cacheDate = ZonedDateTime.now();
-            log.info("products size--------> {}", products.size());
+            log.info("OCC Prices from XML- products size --------> {}", products.size());
         } catch (Exception e) {
-            log.error("Exception occurred when fetching products with type Listed Derivatives {}", e);
+            log.error("Exception occurred when fetching products with type Listed Derivatives {}", e.getMessage());
+            throw  new Exception(e);
         }
         return products;
     }
@@ -64,7 +65,7 @@ public class ProductService implements HasInternalCache {
     }
 
 
-    public void reloadProducts() {
+    public void reloadProducts() throws  Exception {
         // reload whole dataset here
         products = getListedDerivativesProducts();
         cacheManager.getCacheNames().stream().forEach(cacheName -> {
@@ -78,14 +79,17 @@ public class ProductService implements HasInternalCache {
     @Override
     public void refreshCache() {
         log.info("Product Cache - refreshCache called!");
-        reloadProducts();
+        try {
+            reloadProducts();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
-    public synchronized Long getProductIdByKey(String productKey) {
+    public synchronized Long getProductIdByKey(String productKey) throws Exception {
         Long productId = null;
         try {
-            ZonedDateTime currentTime = ZonedDateTime.now();
-            if (getCacheDate() == null || getCacheDate().plusHours(Integer.parseInt(resetTime)).isBefore(currentTime)) {
+            if (getCacheDate() == null || getCacheDate().plusHours(Integer.parseInt(resetTime)).isBefore(ZonedDateTime.now())) {
                 log.info("Fetch latest OCC Products into OCC Product Cache.");
                 products = getListedDerivativesProducts();
                 cacheManager.getCache("products").put("products", products);
@@ -97,7 +101,8 @@ public class ProductService implements HasInternalCache {
                 }
             }
         } catch (Exception e) {
-            log.error("Exception occurred when fetching product by key: ", e);
+            log.error("Exception occurred when fetching product by key: ", e.getMessage());
+            throw  new Exception(e);
         }
         return productId;
     }

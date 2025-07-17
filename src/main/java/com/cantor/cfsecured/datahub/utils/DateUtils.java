@@ -191,7 +191,7 @@ public class DateUtils {
 				.collect(Collectors.toList());
 	}
 
-	public static String convertDatePattern(String inputDate, String fromPattern, String toPattern){
+	public static String convertDatePattern(String inputDate, String fromPattern, String toPattern) throws Exception {
 		DateTimeFormatter inputDtFormatter = DateTimeFormatter.ofPattern(fromPattern);
 		DateTimeFormatter outputDtFormatter = DateTimeFormatter.ofPattern(toPattern);
 		String outputDate = null;
@@ -205,6 +205,7 @@ public class DateUtils {
 			throw  new RuntimeException(dateTimeParseException);
 		} catch (Exception e) {
 			log.debug("Exception occurred when converting date format- ", e.getMessage());
+			throw new Exception(e);
 		}
 		return outputDate;
 	}
