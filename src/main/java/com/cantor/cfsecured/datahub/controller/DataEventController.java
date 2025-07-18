@@ -63,7 +63,7 @@ public class DataEventController {
 		if (isMTd) {
 		
 			LocalDate startDate =	businessDate.toLocalDate().withDayOfMonth(1);
-			List<LocalDate> dateRange = DateUtils.getWeekdaysBetween(startDate, businessDate.toLocalDate());
+			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate, businessDate.toLocalDate());
 			dateRange.stream().forEach(date ->
 				this.dataEventService.createDataEvent(Constants.ABF_DEBIT, date, "EOD", params));
 			
@@ -98,7 +98,7 @@ public class DataEventController {
 			
 			
 			LocalDate startDate =	businessDate.toLocalDate().withDayOfMonth(1);
-			List<LocalDate> dateRange = DateUtils.getWeekdaysBetween(startDate, businessDate.toLocalDate());
+			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate, businessDate.toLocalDate());
 			dateRange.stream().forEach(date ->
 				this.dataEventService.createDataEvent(Constants.ABF_CREDIT, date, "EOD", params));
 			
