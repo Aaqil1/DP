@@ -24,4 +24,13 @@ public interface DataPublisherConstants {
 	String CFCO = "CF&CO";
 	String ENTITY = "entity";
 	String ACCOUNT_NUMBER = "accountNumber";
+	String PRIME_OCC_PRICE_SOURCE = "PRIME_OCC";
+	String FILE_ARCHIVE_FOLDER_NAME = "ArchiveDir";
+	String ERROR_FILE_FOLDER_NAME = "ErrorFileDir";
+	String DATAEVENTTASK_STATUS_PUBLISHED_DESC = "Valid record found as required fields are Present";
+	String DATAEVENTTASK_STATUS_FAILED_DESC = "Invalid record found as required fields are missing";
+	String OCC_FILE_PREFIX = "OCC_Export";
+	String CACHE_PRODUCTS = "products";
+
+
 }

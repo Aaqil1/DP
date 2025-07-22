@@ -7,6 +7,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.Calendar;
 import java.util.Date;
@@ -16,6 +17,7 @@ import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang.StringUtils;
 
 @Slf4j
 public class DateUtils {
@@ -188,6 +190,27 @@ public class DateUtils {
 				})
 				.collect(Collectors.toList());
 	}
+
+	public static String convertDatePattern(String inputDate, String fromPattern, String toPattern) throws Exception {
+		DateTimeFormatter inputDtFormatter = DateTimeFormatter.ofPattern(fromPattern);
+		DateTimeFormatter outputDtFormatter = DateTimeFormatter.ofPattern(toPattern);
+		String outputDate = null;
+		try{
+			if(StringUtils.isBlank(inputDate)){
+				throw new RuntimeException("Input date is null");
+			}
+			LocalDate localDate = LocalDate.parse(inputDate, inputDtFormatter);
+			outputDate = localDate.format(outputDtFormatter);
+		}catch(DateTimeParseException dateTimeParseException){
+			throw  new RuntimeException(dateTimeParseException);
+		} catch (Exception e) {
+			log.debug("Exception occurred when converting date format- ", e.getMessage());
+			throw new Exception(e);
+		}
+		return outputDate;
+	}
+
+
 
 
 }
