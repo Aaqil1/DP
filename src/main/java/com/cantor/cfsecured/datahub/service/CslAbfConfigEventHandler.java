@@ -2,7 +2,6 @@ package com.cantor.cfsecured.datahub.service;
 
 import java.math.BigDecimal;
 import java.sql.Date;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -139,7 +138,7 @@ public class CslAbfConfigEventHandler implements CslHandler {
 			BigDecimal effStartDate = firstAcctsByDate.getKey();
 			LocalDate startDate = LocalDate.parse(effStartDate.toString(), formatter);
 
-			List<LocalDate> dateRange = DateUtils.getWeekdaysBetween(startDate,
+			List<LocalDate> dateRange = DateUtils.getDatesBetween(startDate,
 					cslEventToBeProcessed.getBusinessDate().toLocalDate().minusDays(1));
           		
 			dateRange.stream()
