@@ -98,5 +98,6 @@ public final class SQLUtils {
 
 	
 	public static final String GET_CSL_EVENTS_BY_TEMPLATE_STATUS = "Select * from CPS_ODS.dbo.DataEvent dataEvent with (nolock) where dataEvent.status = ?1 and dataEvent.templateId in (?2) order by eventid desc ";
-	
+	public static final String GET_LISTED_DERIVATIVES_PRODUCTS = "select * from CPS_RDS..Product with (nolock) where AssetClassType='Listed Derivatives' order by productId desc";
+
 }

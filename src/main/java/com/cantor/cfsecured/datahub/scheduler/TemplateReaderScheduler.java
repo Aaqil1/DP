@@ -48,7 +48,8 @@ public class TemplateReaderScheduler {
 			DataTemplate dataTemplate = itr.next();
 			if(!"ConsumerLoad".equalsIgnoreCase(dataTemplate.getTemplateType())) {
 				if ("TXT".equals(dataTemplate.getSourceType()) || "CSV".equals(dataTemplate.getSourceType())
-						|| "FIXML".equals(dataTemplate.getSourceType()) || "JSON".equals(dataTemplate.getSourceType())) {
+						|| "FIXML".equals(dataTemplate.getSourceType()) || "JSON".equals(dataTemplate.getSourceType())
+				|| "XML".equals(dataTemplate.getSourceType())) {
 					fileWatchDir.add(dataTemplate.getSourcePath());
 				} else if ("DB".equals(dataTemplate.getSourceType())) {
 					dbTempSet.add(dataTemplate.getSourcePath());
