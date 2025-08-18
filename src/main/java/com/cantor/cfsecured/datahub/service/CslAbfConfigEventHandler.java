@@ -93,7 +93,8 @@ public class CslAbfConfigEventHandler implements CslHandler {
 
 			createSubEventForCreditCalc(cslEventToBeProcessed, creditRates, sortDataEventList, financialRates);
 
-			createSubeventsForShortSaleProceedCalc(cslEventToBeProcessed, creditRates, sortDataEventList, financialRates);
+			if (DataPublisherConstants.CFE.equalsIgnoreCase(entity))
+				createSubeventsForShortSaleProceedCalc(cslEventToBeProcessed, creditRates, sortDataEventList, financialRates);
 			
 		}
 	

@@ -3,6 +3,8 @@ package com.cantor.cfsecured.datahub.service;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -62,8 +64,11 @@ public class CslAbfCopyEventHandler implements CslHandler {
 		
 		DataEvent newEvent = null;
 		DataEvent newEvent2 = null;
+		DataEvent newEvent3 = null;
 		
 		LocalDate nextBusinessDate = cslEventToBeProcessed.getBusinessDate().toLocalDate().plusDays(day);
+		JsonObject jsonObject = JsonParser.parseString(cslEventToBeProcessed.getParams()).getAsJsonObject();
+		String entity = jsonObject.has(DataPublisherConstants.ENTITY) ? jsonObject.get(DataPublisherConstants.ENTITY).getAsString() : null;
 		
 		if (!DateUtils.isStartofMonth(nextBusinessDate)) {
 			newEvent = dataEventService.createCslDataEvent(template,
@@ -80,9 +85,14 @@ public class CslAbfCopyEventHandler implements CslHandler {
 					EOD, DataPublisherConstants.DB_STATUS_PENDING, cslEventToBeProcessed.getParams());
 			createEventDependencyBasedOnPendingEvents(newEvent2, dataEventList);
 
+			if (DataPublisherConstants.CFE.equalsIgnoreCase(entity)) {
+				newEvent3 = dataEventService.createCslDataEvent(Constants.SHORT_SALE_PROCEED, nextBusinessDate,
+						EOD, DataPublisherConstants.DB_STATUS_PENDING, cslEventToBeProcessed.getParams());
+			}
+
 		}
-		
-		return (newEvent2 != null) ? newEvent2 : newEvent;
+
+		return (newEvent3 != null) ? newEvent3 : (newEvent2 != null ? newEvent2 : newEvent);
 	}
 
 	private void createEventDependencyBasedOnPendingEvents(DataEvent event, List<DataEvent> dataEventList) {
