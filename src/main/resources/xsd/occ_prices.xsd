@@ -1,0 +1,51 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+    <xs:element name="FIXML">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="Batch">
+                    <xs:complexType>
+                        <xs:sequence>
+                            <xs:element maxOccurs="unbounded" name="MktDataFull">
+                                <xs:complexType>
+                                    <xs:sequence>
+                                        <xs:element name="Instrmt">
+                                            <xs:complexType>
+                                                <xs:sequence></xs:sequence>
+                                                <xs:attribute name="Sym" type="xs:string"/>
+                                                <xs:attribute name="MMY" type="xs:string"/>
+                                                <xs:attribute name="MatDt" type="xs:string"/>
+                                                <xs:attribute name="CFI" type="xs:string"/>
+                                                <xs:attribute name="StrkPx" type="xs:string"/>
+                                                <xs:attribute name="StrkMult" type="xs:string"/>
+                                                <xs:attribute name="StrkValu" type="xs:string"/>
+                                                <xs:attribute name="Mult" type="xs:string"/>
+                                                <xs:attribute name="StrkCcy" type="xs:string"/>
+                                            </xs:complexType>
+                                        </xs:element>
+                                        <xs:element name="Full">
+                                            <xs:complexType>
+                                                <xs:sequence></xs:sequence>
+                                                <xs:attribute name="Typ" type="xs:string"/>
+                                                <xs:attribute name="Px" type="xs:string"/>
+                                                <xs:attribute name="Ccy" type="xs:string"/>
+                                                <xs:attribute name="PxDelta" type="xs:string"/>
+                                                <xs:attribute name="Dt" type="xs:string"/>
+                                            </xs:complexType>
+                                        </xs:element>
+                                    </xs:sequence>
+                                    <xs:attribute name="RptID" type="xs:string"/>
+                                    <xs:attribute name="BizDt" type="xs:string"/>
+                                </xs:complexType>
+                            </xs:element>
+                        </xs:sequence>
+                    </xs:complexType>
+                </xs:element>
+            </xs:sequence>
+            <xs:attribute name="r" type="xs:string"/>
+            <xs:attribute name="s" type="xs:string"/>
+            <xs:attribute name="v" type="xs:string"/>
+            <xs:attribute name="xr" type="xs:string"/>
+            <xs:attribute name="xv" type="xs:string"/>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>
