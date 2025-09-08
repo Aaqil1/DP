@@ -190,3 +190,20 @@ uploadArchives {
 		}
 	}
 }
+
+uploadArchives.doLast {
+	updateArtifactVersion()
+}
+
+def updateArtifactVersion(){
+	def propsFile = file('gradle.properties')
+	def props = new Properties()
+	propsFile.withInputStream {
+		props.load(it)
+	}
+	props.setProperty('artifactVersion', version)
+	propsFile.withOutputStream {
+		props.store(it, null)
+	}
+	println "version in pipeline is  ${artifactVersion}"
+}

@@ -1,6 +1,6 @@
 variables:
   MODULE_NAME: "DataPublisher"
-  SIT_SERVERS: "njcfsapp-vd8.ny.cantor.com"
+  SIT_SERVERS: "njcfsapp-vd6.ny.cantor.com"
   BETA_SERVERS: "njcfsapp-vd8.ny.cantor.com"
   PROD_SERVERS: "njcfsapp-vp8.ny.cantor.com"
   DR_SERVERS: "tbcfsapp-vp8.ny.cantor.com"

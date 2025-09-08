@@ -1,5 +1,5 @@
 include:
   - project: 'cfsecured/data-platform/data-platform-shared'
-    ref: master
+    ref: cicd-versioning
     file: '/ci-cd/.gitlab-ci-cd-data-platform.yml'
   - local: '.gitlab-ci-project.yml'
