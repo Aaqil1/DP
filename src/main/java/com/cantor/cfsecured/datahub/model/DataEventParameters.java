@@ -21,4 +21,7 @@ public class DataEventParameters {
 	
 	@JsonProperty("toDate")
 	private LocalDate toDate;
+
+	@JsonProperty("entity")
+	private String entity;
 }
