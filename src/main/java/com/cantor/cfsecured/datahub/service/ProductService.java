@@ -49,7 +49,7 @@ public class ProductService implements HasInternalCache {
         products = new HashMap<>();
         try {
             List<OCCPriceProduct> occPriceProducts = productRepository.getProductsForListedDerivatives();
-            occPriceProducts.forEach(pdt -> products.put(pdt.getSymbol().replaceAll("\\s+", ""), pdt));
+            occPriceProducts.forEach(pdt -> products.put(pdt.getSymbol().toUpperCase().replaceAll("\\s+", ""), pdt));
             cacheDate = ZonedDateTime.now();
             log.info("OCC Prices from XML- products size --------> {}", products.size());
         } catch (Exception e) {
