@@ -1,12 +1,7 @@
 package com.cantor.cfsecured.datahub.model;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
-
-@Getter
-@Setter
-@ToString
+import lombok.Data;
+@Data
 public class BvalPriceSource {
 	private String PriceDate;
 	private String ExchCode;
@@ -33,16 +28,8 @@ public class BvalPriceSource {
 	private double AccruedInterest;
 	private String SEDOL;
 	
-	
-
-	
-	
-	
-	
-
-	
-	
 	private String IssueCountry;
+	private Double priceFactor;
 	
 	
 	
