@@ -69,6 +69,9 @@ public class BvalPricesLoadHandler implements RestApiResults {
 							bvalPriceSource.setBusinessDate(
 									getStringValue(dataObjectArray.getJSONObject(i).getJSONObject("details"),
 											"businessDate", businessDate));
+							bvalPriceSource.setProjectedAccruedInterest(
+									getDoubleValue(dataObjectArray.getJSONObject(i).getJSONObject("details"),
+											"accruedInterest"));
 						} else {
 							bvalPriceSource.setBusinessDate(businessDate);
 						}

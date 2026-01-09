@@ -30,6 +30,7 @@ public class BvalPriceSource {
 	
 	private String IssueCountry;
 	private Double priceFactor;
+	private Double ProjectedAccruedInterest;
 	
 	
 	
