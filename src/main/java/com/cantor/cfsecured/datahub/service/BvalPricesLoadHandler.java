@@ -69,6 +69,9 @@ public class BvalPricesLoadHandler implements RestApiResults {
 							bvalPriceSource.setBusinessDate(
 									getStringValue(dataObjectArray.getJSONObject(i).getJSONObject("details"),
 											"businessDate", businessDate));
+							bvalPriceSource.setProjectedAccruedInterest(
+									getDoubleValue(dataObjectArray.getJSONObject(i).getJSONObject("details"),
+											"accruedInterest"));
 						} else {
 							bvalPriceSource.setBusinessDate(businessDate);
 						}
@@ -76,6 +79,7 @@ public class BvalPricesLoadHandler implements RestApiResults {
 								.setPriceSource(getStringValue(pricesArray.getJSONObject(j), "priceSource", EMPTY));
 
 						bvalPriceSource.setPriceDate(pricesArray.getJSONObject(j).getString("priceDate"));
+						bvalPriceSource.setPriceFactor(getDoubleValue(pricesArray.getJSONObject(j),"priceFactor"));
 
 						bvalPriceSource.setCcy(getStringValue(instrumentObj, "currency", getStringValue(pricesArray.getJSONObject(j), "currency", EMPTY)));
 						bvalPriceSource.setTradeCcy(getStringValue(instrumentObj, "currency", getStringValue(pricesArray.getJSONObject(j), "currency", EMPTY)));
@@ -97,6 +101,7 @@ public class BvalPricesLoadHandler implements RestApiResults {
 						bvalPriceSource.setSEDOL(getStringValue(instrumentObj, "sedol", EMPTY));
 						bvalPriceSource
 								.setBLOOMBERG_COMMON_CODE(getStringValue(instrumentObj, "bloomberg_code", EMPTY));
+						
 
 						bvalPriceSourceList.add(bvalPriceSource);
 
