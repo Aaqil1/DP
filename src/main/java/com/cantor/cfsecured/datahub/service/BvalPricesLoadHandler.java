@@ -63,7 +63,14 @@ public class BvalPricesLoadHandler implements RestApiResults {
 								Double.valueOf(getStringValue(pricesArray.getJSONObject(j), "int_ACC", ZERO)));
 
 						bvalPriceSource.setYield(getDoubleValue(pricesArray.getJSONObject(j), "yield"));
-
+						
+						Double priceFactor = null;
+						if(isExists(pricesArray.getJSONObject(j),"priceFactor")) {
+							priceFactor = getDoubleValue(pricesArray.getJSONObject(j),"priceFactor");
+							bvalPriceSource.setPriceFactor(priceFactor);
+						}
+						
+	
 						if (!(dataObjectArray.getJSONObject(i).isNull("details"))) {
 
 							bvalPriceSource.setBusinessDate(
@@ -72,14 +79,23 @@ public class BvalPricesLoadHandler implements RestApiResults {
 							bvalPriceSource.setProjectedAccruedInterest(
 									getDoubleValue(dataObjectArray.getJSONObject(i).getJSONObject("details"),
 											"accruedInterest"));
+							
+							if(priceFactor == null) {
+								priceFactor =
+										getDoubleValue(dataObjectArray.getJSONObject(i).getJSONObject("details"),
+												"priceFactor");
+							}
+						
+
 						} else {
 							bvalPriceSource.setBusinessDate(businessDate);
 						}
+						
+						bvalPriceSource.setPriceFactor(priceFactor);
 						bvalPriceSource
 								.setPriceSource(getStringValue(pricesArray.getJSONObject(j), "priceSource", EMPTY));
 
 						bvalPriceSource.setPriceDate(pricesArray.getJSONObject(j).getString("priceDate"));
-						bvalPriceSource.setPriceFactor(getDoubleValue(pricesArray.getJSONObject(j),"priceFactor"));
 
 						bvalPriceSource.setCcy(getStringValue(instrumentObj, "currency", getStringValue(pricesArray.getJSONObject(j), "currency", EMPTY)));
 						bvalPriceSource.setTradeCcy(getStringValue(instrumentObj, "currency", getStringValue(pricesArray.getJSONObject(j), "currency", EMPTY)));
@@ -101,7 +117,6 @@ public class BvalPricesLoadHandler implements RestApiResults {
 						bvalPriceSource.setSEDOL(getStringValue(instrumentObj, "sedol", EMPTY));
 						bvalPriceSource
 								.setBLOOMBERG_COMMON_CODE(getStringValue(instrumentObj, "bloomberg_code", EMPTY));
-						
 
 						bvalPriceSourceList.add(bvalPriceSource);
 
@@ -156,6 +171,23 @@ public class BvalPricesLoadHandler implements RestApiResults {
 		}
 
 		return Constants.ZERO;
+	}
+	
+
+	private boolean isExists(JSONObject object, String key) {
+		boolean isExists = Boolean.FALSE;
+
+		try {
+			if (object.has(key) && object.get(key) != null) {
+
+				isExists =  Boolean.TRUE;
+			}
+		} catch (Exception e) {
+			log.error(" Error in processing value for the key {} for the object {} ", key, object);
+			log.error("Exception occured : ,", e);
+		}
+
+		return isExists;
 	}
 
 	private Boolean getBooleanValue(JSONObject object, String key) {
